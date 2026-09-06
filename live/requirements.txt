@@ -1,0 +1,7 @@
+# Reuse CUDA-enabled PyTorch >=2.1 from the host, or install it separately.
+faster-whisper==1.0.3
+ctranslate2==4.4.0
+numpy>=1.24,<2
+huggingface-hub>=0.24,<1
+# protobuf is retained for onnxruntime (speech VAD).
+protobuf==4.25.8

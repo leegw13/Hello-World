@@ -1,0 +1,402 @@
+[
+  {
+    "code": "af",
+    "speechCode": "af"
+  },
+  {
+    "code": "am",
+    "speechCode": "am"
+  },
+  {
+    "code": "ar",
+    "speechCode": "ar"
+  },
+  {
+    "code": "ast",
+    "speechCode": null
+  },
+  {
+    "code": "az",
+    "speechCode": "az"
+  },
+  {
+    "code": "ba",
+    "speechCode": "ba"
+  },
+  {
+    "code": "be",
+    "speechCode": "be"
+  },
+  {
+    "code": "bg",
+    "speechCode": "bg"
+  },
+  {
+    "code": "bn",
+    "speechCode": "bn"
+  },
+  {
+    "code": "br",
+    "speechCode": "br"
+  },
+  {
+    "code": "bs",
+    "speechCode": "bs"
+  },
+  {
+    "code": "ca",
+    "speechCode": "ca"
+  },
+  {
+    "code": "ceb",
+    "speechCode": null
+  },
+  {
+    "code": "cs",
+    "speechCode": "cs"
+  },
+  {
+    "code": "cy",
+    "speechCode": "cy"
+  },
+  {
+    "code": "da",
+    "speechCode": "da"
+  },
+  {
+    "code": "de",
+    "speechCode": "de"
+  },
+  {
+    "code": "el",
+    "speechCode": "el"
+  },
+  {
+    "code": "en",
+    "speechCode": "en"
+  },
+  {
+    "code": "es",
+    "speechCode": "es"
+  },
+  {
+    "code": "et",
+    "speechCode": "et"
+  },
+  {
+    "code": "fa",
+    "speechCode": "fa"
+  },
+  {
+    "code": "ff",
+    "speechCode": null
+  },
+  {
+    "code": "fi",
+    "speechCode": "fi"
+  },
+  {
+    "code": "fr",
+    "speechCode": "fr"
+  },
+  {
+    "code": "fy",
+    "speechCode": null
+  },
+  {
+    "code": "ga",
+    "speechCode": null
+  },
+  {
+    "code": "gd",
+    "speechCode": null
+  },
+  {
+    "code": "gl",
+    "speechCode": "gl"
+  },
+  {
+    "code": "gu",
+    "speechCode": "gu"
+  },
+  {
+    "code": "ha",
+    "speechCode": "ha"
+  },
+  {
+    "code": "he",
+    "speechCode": "he"
+  },
+  {
+    "code": "hi",
+    "speechCode": "hi"
+  },
+  {
+    "code": "hr",
+    "speechCode": "hr"
+  },
+  {
+    "code": "ht",
+    "speechCode": "ht"
+  },
+  {
+    "code": "hu",
+    "speechCode": "hu"
+  },
+  {
+    "code": "hy",
+    "speechCode": "hy"
+  },
+  {
+    "code": "id",
+    "speechCode": "id"
+  },
+  {
+    "code": "ig",
+    "speechCode": null
+  },
+  {
+    "code": "ilo",
+    "speechCode": null
+  },
+  {
+    "code": "is",
+    "speechCode": "is"
+  },
+  {
+    "code": "it",
+    "speechCode": "it"
+  },
+  {
+    "code": "ja",
+    "speechCode": "ja"
+  },
+  {
+    "code": "jv",
+    "speechCode": "jw"
+  },
+  {
+    "code": "ka",
+    "speechCode": "ka"
+  },
+  {
+    "code": "kk",
+    "speechCode": "kk"
+  },
+  {
+    "code": "km",
+    "speechCode": "km"
+  },
+  {
+    "code": "kn",
+    "speechCode": "kn"
+  },
+  {
+    "code": "ko",
+    "speechCode": "ko"
+  },
+  {
+    "code": "lb",
+    "speechCode": "lb"
+  },
+  {
+    "code": "lg",
+    "speechCode": null
+  },
+  {
+    "code": "ln",
+    "speechCode": "ln"
+  },
+  {
+    "code": "lo",
+    "speechCode": "lo"
+  },
+  {
+    "code": "lt",
+    "speechCode": "lt"
+  },
+  {
+    "code": "lv",
+    "speechCode": "lv"
+  },
+  {
+    "code": "mg",
+    "speechCode": "mg"
+  },
+  {
+    "code": "mk",
+    "speechCode": "mk"
+  },
+  {
+    "code": "ml",
+    "speechCode": "ml"
+  },
+  {
+    "code": "mn",
+    "speechCode": "mn"
+  },
+  {
+    "code": "mr",
+    "speechCode": "mr"
+  },
+  {
+    "code": "ms",
+    "speechCode": "ms"
+  },
+  {
+    "code": "my",
+    "speechCode": "my"
+  },
+  {
+    "code": "ne",
+    "speechCode": "ne"
+  },
+  {
+    "code": "nl",
+    "speechCode": "nl"
+  },
+  {
+    "code": "no",
+    "speechCode": "no"
+  },
+  {
+    "code": "ns",
+    "speechCode": null
+  },
+  {
+    "code": "oc",
+    "speechCode": "oc"
+  },
+  {
+    "code": "or",
+    "speechCode": null
+  },
+  {
+    "code": "pa",
+    "speechCode": "pa"
+  },
+  {
+    "code": "pl",
+    "speechCode": "pl"
+  },
+  {
+    "code": "ps",
+    "speechCode": "ps"
+  },
+  {
+    "code": "pt",
+    "speechCode": "pt"
+  },
+  {
+    "code": "ro",
+    "speechCode": "ro"
+  },
+  {
+    "code": "ru",
+    "speechCode": "ru"
+  },
+  {
+    "code": "sd",
+    "speechCode": "sd"
+  },
+  {
+    "code": "si",
+    "speechCode": "si"
+  },
+  {
+    "code": "sk",
+    "speechCode": "sk"
+  },
+  {
+    "code": "sl",
+    "speechCode": "sl"
+  },
+  {
+    "code": "so",
+    "speechCode": "so"
+  },
+  {
+    "code": "sq",
+    "speechCode": "sq"
+  },
+  {
+    "code": "sr",
+    "speechCode": "sr"
+  },
+  {
+    "code": "ss",
+    "speechCode": null
+  },
+  {
+    "code": "su",
+    "speechCode": "su"
+  },
+  {
+    "code": "sv",
+    "speechCode": "sv"
+  },
+  {
+    "code": "sw",
+    "speechCode": "sw"
+  },
+  {
+    "code": "ta",
+    "speechCode": "ta"
+  },
+  {
+    "code": "th",
+    "speechCode": "th"
+  },
+  {
+    "code": "tl",
+    "speechCode": "tl"
+  },
+  {
+    "code": "tn",
+    "speechCode": null
+  },
+  {
+    "code": "tr",
+    "speechCode": "tr"
+  },
+  {
+    "code": "uk",
+    "speechCode": "uk"
+  },
+  {
+    "code": "ur",
+    "speechCode": "ur"
+  },
+  {
+    "code": "uz",
+    "speechCode": "uz"
+  },
+  {
+    "code": "vi",
+    "speechCode": "vi"
+  },
+  {
+    "code": "wo",
+    "speechCode": null
+  },
+  {
+    "code": "xh",
+    "speechCode": null
+  },
+  {
+    "code": "yi",
+    "speechCode": "yi"
+  },
+  {
+    "code": "yo",
+    "speechCode": "yo"
+  },
+  {
+    "code": "zh",
+    "speechCode": "zh"
+  },
+  {
+    "code": "zu",
+    "speechCode": null
+  }
+]

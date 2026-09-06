@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate-data.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm test
       - run: node scripts/build-file-bundle.mjs
       - run: git diff --exit-code -- js/generated data/generated
       - run: node --check js/app.js

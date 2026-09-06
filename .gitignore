@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+recordings/
+models/
+*.log
+.venv-live/
+__pycache__/
+*.pyc

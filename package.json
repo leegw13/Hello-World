@@ -1,0 +1,6 @@
+{
+  "name": "helloworld-live",
+  "private": true,
+  "scripts": {"live": "node live/server.mjs", "test": "node --test live/*.test.mjs"},
+  "dependencies": {"qrcode": "1.5.4"}
+}
