@@ -275,6 +275,16 @@ body.picker .app{width:min(100%,680px)}
 .country .name{font-size:20px;font-weight:800;display:block}
 .country .ko{margin-top:3px;color:var(--muted);font-size:14px;display:block}
 .country .arrow{font-size:24px;color:var(--accent);font-weight:800}
+.live-entry{margin-top:34px;padding-top:28px;border-top:1px solid var(--line)}
+.live-entry-heading{text-align:center;margin:0 auto 15px;max-width:430px}
+.live-entry-kicker{display:block;color:var(--accent);font-size:11px;font-weight:850;letter-spacing:.11em}
+.live-entry-heading h2{font-size:20px;margin:6px 0 5px}
+.live-entry-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.live-entry-button{display:flex;align-items:center;gap:14px;width:100%;padding:17px 19px;border-radius:18px;background:var(--accent);color:#fff;text-decoration:none;box-shadow:0 7px 20px rgba(232,93,74,.22)}
+.live-entry-button:active{transform:translateY(1px);filter:brightness(.96)}
+.live-entry-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.18);font-size:22px;flex:none}
+.live-entry-copy{display:grid;gap:3px;flex:1;min-width:0}.live-entry-copy strong{font-size:17px;line-height:1.25}.live-entry-copy span{font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.88)}
+.live-entry-button .arrow{font-size:27px;font-weight:700;line-height:1;color:#fff}
 .note{margin-top:24px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
 
 
