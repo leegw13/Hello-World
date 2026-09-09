@@ -1,54 +1,52 @@
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { createInterface } from 'node:readline';
+import { CloudGate } from './cloud-gate.mjs';
+import { stripRepeatedText } from './translation-provider.mjs';
+import { speechSupported } from './languages.mjs';
 
-export function startOfflineEngine() {
-  let status = { state: 'loading', message: '오프라인 엔진을 시작합니다.' };
-  let nextId = 0;
-  const pending = new Map();
-  const python = process.env.LIVE_PYTHON || fileURLToPath(new URL(process.platform === 'win32' ? '../.venv-live/Scripts/python.exe' : '../.venv-live/bin/python', import.meta.url));
-  if (!existsSync(python)) return {
-    getStatus: () => ({ state: 'error', message: 'Python 환경이 없습니다. README의 오프라인 설치 절차를 실행하세요.' }),
-    run: async () => { throw new Error('오프라인 엔진이 준비되지 않았습니다.'); }, close() {},
-  };
-  if (!['../models/whisper-small/model.bin'].every(path => existsSync(fileURLToPath(new URL(path, import.meta.url))))) return {
-    getStatus: () => ({ state: 'error', message: '모델 다운로드가 필요합니다. download_models.py 완료 후 서버를 다시 시작하세요.' }),
-    run: async () => { throw new Error('로컬 모델이 없습니다.'); }, close() {},
-  };
-  const child = spawn(python, ['-u', fileURLToPath(new URL('./offline_worker.py', import.meta.url))], {
-    windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8', HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1' },
-  });
-  const fail = message => {
-    status = { state: 'error', message };
-    for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error(message)); }
-    pending.clear();
-  };
-  createInterface({ input: child.stdout }).on('line', line => {
-    let data;
-    try { data = JSON.parse(line); } catch { return; }
-    if (data.event === 'status') { status = data; console.log(`[Offline] ${data.message}${data.device ? ` (${data.device})` : ''}`); return; }
-    const request = pending.get(data.id);
-    if (!request) return;
-    pending.delete(data.id); clearTimeout(request.timer);
-    if (data.error) request.reject(new Error(data.error)); else request.resolve(data.result);
-  });
-  child.on('error', () => fail('Python 엔진을 실행하지 못했습니다. 설치 경로를 확인하세요.'));
-  child.stdin.on('error', () => fail('오프라인 엔진 연결이 끊겼습니다. 서버를 재시작하세요.'));
-  child.on('exit', () => fail(status.state === 'error' ? status.message : '오프라인 엔진이 종료되었습니다. 서버를 재시작하세요.'));
+// Compatibility filename/export only: the live runtime never starts Python or GPU workers.
+export function startGroqEngine({ apiKey = process.env.GROQ_API_KEY, fetchImpl = fetch,
+  intervalMs = 3100 } = {}) {
+  const gate = new CloudGate({ intervalMs, limit: 8 });
   return {
-    getStatus: () => ({ ...status, pending: pending.size }),
-    run(type, data) {
-      if (status.state !== 'ready') return Promise.reject(new Error(status.message));
-      if (pending.size >= 4) return Promise.reject(new Error('음성 처리가 밀리고 있습니다. 잠시 멈춘 뒤 다시 시도하세요.'));
-      return new Promise((resolve, reject) => {
-        const id = ++nextId;
-        const timer = setTimeout(() => { fail('로컬 처리 시간이 초과되었습니다. 서버를 재시작하세요.'); child.kill(); }, 180000);
-        pending.set(id, { resolve, reject, timer });
-        child.stdin.write(JSON.stringify({ id, type, ...data }) + '\n');
-      });
+    getStatus: () => ({ state: apiKey ? 'ready' : 'error', requiresKey: !apiKey, provider: 'groq', model: 'whisper-large-v3',
+      message: apiKey ? 'Groq Whisper · 클라우드 음성 인식 (무료 계정 한도 적용)' : '진행자 설정에서 Groq API 키를 저장하거나 .env에 GROQ_API_KEY를 설정하세요.' }),
+    async run(type, data) {
+      data.signal?.throwIfAborted();
+      // Free Whisper has a small RPM allowance. Never spend it on superseded partials.
+      if (type === 'partial') return { silent: true, isFinal: false };
+      const key = typeof data.groqApiKey === 'string' && data.groqApiKey.trim() ? data.groqApiKey.trim() : apiKey;
+      if (!key || key.length > 512 || /\s/.test(key)) throw new Error('진행자 설정의 Groq API 키를 확인하세요.');
+      if (!speechSupported(data.sourceLang)) throw new Error('Unsupported speech language');
+      const audio = Buffer.isBuffer(data.audio) ? data.audio : Buffer.from(data.audio, 'base64');
+      if (audio.length < 44 || audio.length > 512044 || audio.toString('ascii', 0, 4) !== 'RIFF') throw new Error('Invalid WAV audio');
+      const queued = performance.now();
+      return gate.run(async signal => {
+        const started = performance.now();
+        const form = new FormData();
+        form.set('file', new Blob([audio], { type: 'audio/wav' }), 'utterance.wav');
+        form.set('model', 'whisper-large-v3'); form.set('language', data.sourceLang);
+        form.set('response_format', 'verbose_json'); form.set('temperature', '0');
+        const prompt = String(data.compiledContext?.sttKeywords || '').slice(0, 800);
+        if (prompt) form.set('prompt', prompt);
+        const response = await fetchImpl('https://api.groq.com/openai/v1/audio/transcriptions', {
+          method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form,
+          signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+        });
+        if (!response.ok) { const error = new Error(`Groq 음성 인식 실패 (${response.status}). 무료 할당량과 API 키를 확인하세요.`); error.status = response.status; throw error; }
+        const result = await response.json();
+        signal.throwIfAborted();
+        const usable = Array.isArray(result.segments) ? result.segments.filter(s =>
+          !(s.no_speech_prob >= 0.45 || s.compression_ratio > 2.2)).map(s => s.text || '').join(' ') : result.text;
+        const original = stripRepeatedText(String(usable || '')).trim().slice(0, 2000);
+        const pausePhrase = original.replace(/[.…\s]+/gu, '').toLocaleLowerCase('ko');
+        const likelyPauseHallucination = Number(data.speechVoiceMs || 0) < 700 &&
+          /^(감사합니다|다운|앱은|thankyou|subtitles?)$/u.test(pausePhrase);
+        if (likelyPauseHallucination) return { original: '', silent: true, hallucinated: true,
+          whisperQueueWaitMs: Math.round(started - queued), whisperInferenceMs: Math.round(performance.now() - started) };
+        return { original, silent: !original, sourceLang: data.sourceLang, targetLang: data.targetLang,
+          whisperQueueWaitMs: Math.round(started - queued), whisperInferenceMs: Math.round(performance.now() - started) };
+      }, data.signal ? AbortSignal.any([data.signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000));
     },
-    close() { fail('서버가 종료되었습니다.'); child.kill(); },
+    close() { gate.close(); },
   };
 }
+export const startOfflineEngine = startGroqEngine;

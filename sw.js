@@ -1,4 +1,4 @@
-const CACHE = "helloworld-static-v18";
+const CACHE = "helloworld-static-v33";
 const ASSETS = [
   "./", "./index.html", "./app.html", "./manifest.webmanifest", "./sw.js",
   "./css/style.css", "./live/index.html", "./live/live.css", "./live/live.js",
@@ -11,8 +11,8 @@ const ASSETS = [
   "./js/services/data-loader.js", "./js/services/history.js", "./js/services/translator.js",
   "./data/indonesia.json", "./data/vietnam.json", "./icons/icon-192.png", "./icons/icon-512.png",
   "./indonesia/index.html", "./vietnam/index.html"
-].map(path => /^\.\/live\/.*\.(js|css)$/.test(path) ? `${path}?v=18` : path);
-self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
+].map(path => /^\.\/live\/.*\.(js|css)$/.test(path) ? `${path}?v=33` : path);
+self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(async c => { for (const asset of ASSETS) { try { await c.add(asset); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; } } }).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", event => {
   if (new URL(event.request.url).pathname.includes('/api/')) return;

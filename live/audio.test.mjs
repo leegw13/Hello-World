@@ -1,4 +1,35 @@
 import test from 'node:test';
+test('server warnings and legacy queue-full notifications do not stop microphone', async () => {
+  const notices = [], errors = []; let socket, stopped = 0;
+  class FakeWebSocket {
+    static OPEN = 1;
+    constructor() { socket = this; this.readyState = 1; queueMicrotask(() => this.onopen()); }
+    send(data) { if (JSON.parse(data).type === 'start') queueMicrotask(() => this.onmessage({ data: '{"type":"ready"}' })); }
+    close() {}
+  }
+  const local = vm.createContext({ Float32Array, WebSocket: FakeWebSocket, location: { protocol: 'http:', host: 'localhost' }, setTimeout, clearTimeout, setInterval, clearInterval });
+  vm.runInContext(await readFile(new URL('./microphone.js', import.meta.url), 'utf8'), local);
+  const mic = new local.LiveAudio.Microphone({ socketConfig: () => ({}), onState: text => notices.push(text), onError: text => errors.push(text) });
+  mic.stop = () => stopped++;
+  try {
+    await mic.openSocket(mic.generation, 48000);
+    for (const message of [{ type: 'warning', error: '처리 지연' }, { type: 'error', error: 'Final queue full' }]) socket.onmessage({ data: JSON.stringify(message) });
+    assert.equal(stopped, 0); assert.equal(errors.length, 0); assert.equal(notices.length, 2); assert.equal(socket.readyState, 1);
+  } finally { clearInterval(mic.pingTimer); }
+});
+test('AnalyserNode drives RMS animation and disconnects/reset on stop', async () => {
+  const frames = new Map(), levels = []; let index = 0, disconnected = false, connected;
+  const local = vm.createContext({ Float32Array, requestAnimationFrame: callback => { frames.set(++index, callback); return index; }, cancelAnimationFrame: id => frames.delete(id) });
+  vm.runInContext(await readFile(new URL('./microphone.js', import.meta.url), 'utf8'), local);
+  const mic = new local.LiveAudio.Microphone({ onLevel: value => levels.push(value), onState() {} });
+  const analyser = { fftSize: 0, getFloatTimeDomainData(samples) { samples.fill(0.1); }, disconnect() { disconnected = true; } };
+  mic.source = { connect(node) { connected = node; } };
+  mic.startLevelMeter({ createAnalyser: () => analyser }, mic.generation);
+  assert.equal(connected, analyser); assert.equal(analyser.fftSize, 2048);
+  const [id, step] = frames.entries().next().value; frames.delete(id); step();
+  assert(Math.abs(levels[0] - 0.1) < 0.00001); assert.equal(frames.size, 1);
+  await mic.stop(); assert(disconnected); assert.equal(frames.size, 0); assert.equal(levels.at(-1), 0);
+});
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -72,4 +103,58 @@ test('a late microphone permission grant cannot restart capture after stop', asy
   const starting = mic.start(); mic.stop();
   grant({ getTracks: () => [{ stop: () => stopped++ }] }); await starting;
   assert.equal(stopped, 1); assert.equal(mic.stream, null);
+});
+
+test('worklet flush emits its short tail before acknowledging and stops capture', async () => {
+  let Processor; const messages = [];
+  const scope = vm.createContext({ Float32Array, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: message => messages.push(message) }; } }, registerProcessor: (_, value) => { Processor = value; } });
+  vm.runInContext(await readFile(new URL('./pcm-worklet.js', import.meta.url), 'utf8'), scope);
+  const processor = new Processor(); processor.process([[new Float32Array(128).fill(0.2)]]);
+  processor.port.onmessage({ data: { type: 'flush' } });
+  assert.equal(messages[0].length, 128); assert.equal(messages[1].type, 'flushed');
+  processor.process([[new Float32Array(2048)]]); assert.equal(messages.length, 2);
+});
+
+test('microphone stop flushes worklet, sends final control and waits before closing socket', async () => {
+  const commands = [];
+  const local = vm.createContext({ Float32Array, ArrayBuffer, DataView, Int16Array, performance,
+    setTimeout, clearTimeout, setInterval, clearInterval, WebSocket: { OPEN: 1 } });
+  vm.runInContext(await readFile(new URL('./microphone.js', import.meta.url), 'utf8'), local);
+  const mic = new local.LiveAudio.Microphone({ onState() {}, onError: error => assert.fail(error) });
+  mic.node = { disconnect() {}, port: { postMessage(data) { commands.push(data.type); mic.flushWorklet(); } } };
+  mic.socket = { readyState: 1, bufferedAmount: 0, send(data) { commands.push(JSON.parse(data).type); }, close() { commands.push('close'); } };
+  mic.context = { close: async () => {} };
+  const stopping = mic.stop(); await tick();
+  assert.deepEqual(commands, ['flush', 'flush']); assert(mic.socket);
+  mic.flushSocket(); await stopping;
+  assert.deepEqual(commands, ['flush', 'flush', 'close']); assert.equal(mic.socket, null);
+});
+
+test('upload congestion warns once without stopping capture and resumes when drained', async () => {
+  const errors = [];
+  const local = vm.createContext({ Float32Array, ArrayBuffer, DataView, Int16Array, performance, WebSocket: { OPEN: 1 } });
+  vm.runInContext(await readFile(new URL('./microphone.js', import.meta.url), 'utf8'), local);
+  const notices = [];
+  const mic = new local.LiveAudio.Microphone({ onState: text => notices.push(text), onError: error => errors.push(error) });
+  let stopped = 0, sent = 0; mic.stop = () => stopped++;
+  mic.socket = { readyState: 1, bufferedAmount: 65537, send() { sent++; } };
+  mic.sendPcm(new Float32Array(2048), 48000); mic.sendPcm(new Float32Array(2048), 48000);
+  assert.equal(stopped, 0); assert.equal(sent, 0); assert.equal(errors.length, 0); assert.equal(notices.length, 1);
+  mic.socket.bufferedAmount = 0; mic.sendPcm(new Float32Array(2048), 48000);
+  assert.equal(sent, 1); assert.equal(stopped, 0); assert.equal(mic.backpressure, false);
+});
+
+test('PCM meter updates on animation frames in WebSocket mode and resets immediately on stop', async () => {
+  const frames = new Map(), levels = []; let next = 0, uploads = 0;
+  const local = vm.createContext({ Float32Array, requestAnimationFrame: callback => { frames.set(++next, callback); return next; }, cancelAnimationFrame: id => frames.delete(id) });
+  vm.runInContext(await readFile(new URL('./microphone.js', import.meta.url), 'utf8'), local);
+  const mic = new local.LiveAudio.Microphone({ onLevel: level => levels.push(level), onState() {} });
+  mic.socket = { close() {} }; mic.sendPcm = () => uploads++;
+  mic.captureFrame(new Float32Array(2048).fill(0.1), 48000);
+  mic.captureFrame(new Float32Array(2048).fill(0.2), 48000);
+  assert.equal(uploads, 2); assert.equal(levels.length, 0); assert.equal(frames.size, 1);
+  const [id, callback] = frames.entries().next().value; frames.delete(id); callback();
+  assert(Math.abs(levels[0] - 0.2) < 0.00001);
+  mic.captureFrame(new Float32Array(2048).fill(0.1), 48000); mic.stop();
+  assert.equal(frames.size, 0); assert.equal(levels.at(-1), 0);
 });

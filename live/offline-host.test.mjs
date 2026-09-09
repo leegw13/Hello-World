@@ -8,9 +8,10 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const settle = async (pending, result) => { for (let i = 0; i < 10 && !pending.length; i++) await new Promise(resolve => setTimeout(resolve, 1)); const resolve = pending.shift(); assert.ok(resolve, 'inference request was not started'); resolve(result); };
 async function fixture() {
   const elements = new Map();
-  const element = () => ({ value: '', checked: false, disabled: false, addEventListener(name, action) { this[name] = action; }, replaceChildren() {}, append() {} });
+  const element = () => ({ dataset: {}, value: '', checked: false, disabled: false, addEventListener(name, action) { this[name] = action; }, replaceChildren() {}, append() {} });
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
-  const scope = vm.createContext({ AbortController, crypto: { randomUUID }, document: { getElementById: $, createElement: element }, LiveAudio: { Microphone: class { stop() {} } } });
+  const storage = new Map();
+  const scope = vm.createContext({ AbortController, localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }, crypto: { randomUUID }, document: { getElementById: $, createElement: element }, LiveAudio: { Microphone: class { constructor(options) { Object.assign(this, options); } stop() {} } } });
   scripts.forEach(script => vm.runInContext(script, scope));
   const sent = [], pending = []; const room = { id: 'room', token: 'token', status: 'live', sourceLang: 'ko', targetLang: 'id', revision: 0 };
   const host = new scope.LiveOfflineHost({ api: () => new Promise(resolve => pending.push(resolve)), getRoom: () => room, send: async (...args) => { sent.push(args); return true; }, message() {} });
@@ -28,6 +29,45 @@ test('auto-send defaults ON, switching OFF retains results for review', async ()
   host.enqueue({ type: 'audio', audio: new ArrayBuffer(0) });
   await settle(pending, { original: '둘째 문장', translated: 'Second', elapsedMs: 10 });
   assert.equal(sent.length, 1); assert.equal(host.drafts.length, 1); assert.equal($('translated').value, 'Second');
+});
+test('admin saves/removes Groq key and microphone readiness respects browser key', async () => {
+  const { host, $, pending } = await fixture(); host.recording = false;
+  const status = { state: 'ready', speechReady: false, speechNeedsKey: true, message: 'Gemini ready' };
+  $('groqApiKey').value = 'browser-groq'; $('saveGroqApiKey').click();
+  await settle(pending, status); await tick();
+  assert.equal(host.speechReady, true); assert.equal($('micStart').disabled, false);
+  assert.equal(host.microphone.socketConfig().groqApiKey, 'browser-groq');
+  $('groqApiKey').value = ''; $('saveGroqApiKey').click();
+  await settle(pending, status); await tick();
+  assert.equal(host.speechReady, false); assert.equal($('micStart').disabled, true);
+  assert.equal(host.microphone.socketConfig().groqApiKey, '');
+});
+test('host does not stop recording for processing lag callbacks', async () => {
+  const { host } = await fixture();
+  host.microphone.onError('Final queue full'); assert.equal(host.recording, true);
+  host.queue.onError(new Error('Groq 요청 실패 (503)')); assert.equal(host.recording, true);
+  host.queue.onError({ name: 'TimeoutError' }); assert.equal(host.recording, true);
+});
+test('context save blocks live changes, waits before returning, and caches by input and direction', async () => {
+  const { host, $, pending, room } = await fixture();
+  $('contextKeywords').value = 'Jakarta';
+  await assert.rejects(host.prepareContext(true), /일시정지/); assert.equal(pending.length, 0);
+  room.status = 'paused';
+  const saving = host.prepareContext(true);
+  assert.equal(host.compiling, true); assert.equal($('saveContext').disabled, true);
+  await settle(pending, { compiled: true }); await saving;
+  assert.equal(host.compiling, false); assert.match($('settingsStatus').textContent, /저장 완료/);
+  await host.prepareContext(); assert.equal(pending.length, 0);
+  room.sourceLang = 'id'; room.targetLang = 'ko';
+  const changed = host.prepareContext(); assert.equal(pending.length, 1);
+  await settle(pending, { compiled: true }); await changed;
+});
+
+test('STT-only fallback auto-sends original without target-language leakage', async () => {
+  const { host, pending, sent } = await fixture();
+  host.enqueue({ type: 'audio', audio: new ArrayBuffer(0) });
+  await settle(pending, { original: '한국어 원문', translated: '', fallback: 'stt', elapsedMs: 10 });
+  assert.equal(sent.length, 1); assert.equal(sent[0][1].translated, ''); assert.equal(sent[0][1].fallback, 'stt');
 });
 test('turning off auto-send during inference keeps result for review', async () => {
   const { host, $, pending, sent } = await fixture();

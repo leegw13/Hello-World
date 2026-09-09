@@ -16,6 +16,6 @@ for (const mode of ['default', 'minimal', 'default', 'minimal']) {
     console.log(JSON.stringify({ mode, status: response.status, requestBytes: Buffer.byteLength(options.body), responseBytes: Buffer.byteLength(raw), headersMs, totalMs: Math.round(performance.now() - started), usage: data?.usageMetadata }));
     return new Response(raw, { status: response.status });
   } });
-  try { await provider.translate({ text, sourceLang: 'ko', targetLang: 'id', context: [text, text, text, text, text] }); }
+  try { await provider.translate({ isFinal: true, text, sourceLang: 'ko', targetLang: 'id', context: [text, text, text, text, text] }); }
   catch (error) { console.log(error.message); }
 }

@@ -11,6 +11,7 @@ import io
 import json
 import time
 import wave
+import re
 from pathlib import Path
 
 PROTOCOL = sys.stdout
@@ -39,17 +40,17 @@ class OfflineModels:
         from faster_whisper import WhisperModel
         self.torch = torch
         self.np = np
-        requested = os.environ.get('LIVE_DEVICE', 'auto')
-        self.device = 'cuda' if requested != 'cpu' and torch.cuda.is_available() else 'cpu'
+        if not torch.cuda.is_available():
+            raise RuntimeError('CUDA GPU is required for the low-latency speech profile.')
+        self.device = 'cuda'
         torch.set_num_threads(4)
-        emit({'event': 'status', 'state': 'loading', 'message': '음성 인식 모델을 불러오는 중입니다.'})
-        self.whisper = WhisperModel(str(ROOT / 'models/whisper-small'), device=self.device,
-                                    compute_type='float16' if self.device == 'cuda' else 'int8',
+        self.whisper = WhisperModel(str(ROOT / 'models/whisper-base'), device=self.device,
+                                    compute_type='float16',
                                     cpu_threads=4, local_files_only=True)
         # Warm up GPU libraries before reporting ready.
         segments, _ = self.whisper.transcribe(np.zeros(16000, dtype=np.float32), language='ko', beam_size=1)
         list(segments)
-    def audio(self, encoded, source='ko', target='id'):
+    def audio(self, encoded, source='ko', target='id', context=''):
         validate_direction(source, target)
         speech_code = LANGUAGES[source]['speechCode']
         if not speech_code:
@@ -63,38 +64,42 @@ class OfflineModels:
             samples = self.np.frombuffer(wav.readframes(wav.getnframes()), dtype='<i2').astype(self.np.float32) / 32768
         if len(samples) < 1600:
             return {'original': '', 'translated': '', 'silent': True}
-        segments, _ = self.whisper.transcribe(samples, language=speech_code, task='transcribe', beam_size=1,
-                                               vad_filter=True, vad_parameters={'min_silence_duration_ms': 300},
-                                               condition_on_previous_text=False)
-        text = ' '.join(segment.text.strip() for segment in segments if segment.no_speech_prob < 0.6).strip()
+        inference_started = time.perf_counter()
+        if hasattr(self, 'on_inference'):
+            self.on_inference()
+        segments, _ = self.whisper.transcribe(samples, language=speech_code, task='transcribe', beam_size=1, best_of=1, temperature=0,
+                                               compression_ratio_threshold=2.4, no_speech_threshold=0.6,
+                                               vad_filter=True, vad_parameters={'min_silence_duration_ms': 180},
+                                               condition_on_previous_text=False, initial_prompt=natural_context(context))
+        text = deduplicate_text(' '.join(segment.text.strip() for segment in segments
+                                        if segment.no_speech_prob < 0.6 and segment.compression_ratio <= 2.4))
+        whisper_inference_ms = round((time.perf_counter() - inference_started) * 1000, 1)
         if not text:
             return {'original': '', 'translated': '', 'silent': True}
-        return {'original': text, 'sourceLang': source, 'targetLang': target}
+        return {'original': text, 'sourceLang': source, 'targetLang': target, 'whisperInferenceMs': whisper_inference_ms}
 
-def main():
-    try:
-        model = OfflineModels()
-        emit({'event': 'status', 'state': 'ready', 'message': '로컬 음성 인식 준비 완료', 'device': model.device})
-    except Exception as error:
-        print(f'Model startup failed: {error}', file=sys.stderr)
-        emit({'event': 'status', 'state': 'error', 'message': '모델을 불러오지 못했습니다. 설치와 서버 터미널을 확인하세요.'})
-        return
-    for line in sys.stdin:
-        request = {}
-        try:
-            if len(line) > 800000:
-                raise ValueError('음성 요청이 너무 큽니다.')
-            request = json.loads(line)
-            started = time.monotonic()
-            source, target = request.get('sourceLang', 'ko'), request.get('targetLang', 'id')
-            if request['type'] == 'audio':
-                result = model.audio(request['audio'], source, target)
-            else:
-                raise ValueError('지원하지 않는 요청입니다.')
-            emit({'id': request['id'], 'result': {**result, 'elapsedMs': round((time.monotonic() - started) * 1000)}})
-        except Exception as error:
-            print(f'Inference failed: {type(error).__name__}: {error}', file=sys.stderr)
-            emit({'id': request.get('id'), 'error': str(error) if isinstance(error, ValueError) else '로컬 처리에 실패했습니다. 서버 터미널을 확인하세요.'})
+def deduplicate_text(text):
+    # Keep natural two-word emphasis; collapse 3+ consecutive copies of a phrase.
+    pattern = re.compile(r'(?<!\S)(\S+(?:\s+\S+){0,11}?)(?:\s+\1){2,}(?=\s|$)', re.IGNORECASE)
+    for _ in range(3):
+        cleaned = pattern.sub(r'\1', text)
+        if cleaned == text:
+            break
+        text = cleaned
+    return text.strip()
+
+
+def natural_context(context):
+    if isinstance(context, (list, tuple)):
+        context = ', '.join(str(item).strip() for item in context if isinstance(item, str) and item.strip())
+    elif not isinstance(context, str):
+        context = ''
+    return ' '.join(context.split())[:500] or None
+
 
 if __name__ == '__main__':
-    main()
+    from worker_scheduler import supervise, inference_child
+    if '--inference-child' in sys.argv:
+        inference_child(OfflineModels, emit)
+    else:
+        supervise(emit)

@@ -1,9 +1,12 @@
 (() => {
   class InferenceQueue {
-    constructor({ run, onResult, onError, onChange, limit = 5 }) { Object.assign(this, { run, onResult, onError, onChange, limit }); this.waiting = []; this.active = null; this.version = 0; }
+    constructor({ run, onResult, onError, onChange, limit = 5, dropOldest = false, onDrop }) { Object.assign(this, { run, onResult, onError, onChange, limit, dropOldest, onDrop }); this.waiting = []; this.active = null; this.version = 0; }
     get size() { return this.waiting.length + (this.active ? 1 : 0); }
     add(job) {
-      if (this.size >= this.limit) return false;
+      if (this.size >= this.limit) {
+        if (!this.dropOldest || !this.waiting.length) return false;
+        const dropped = this.waiting.shift(); this.onDrop?.(dropped); this.onChange?.(this.size);
+      }
       this.waiting.push({ ...job, version: this.version }); this.onChange?.(this.size); this.pump(); return true;
     }
     cancel() { this.version++; this.waiting = []; this.active?.controller.abort(); this.onChange?.(this.size); }

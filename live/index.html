@@ -1,29 +1,42 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HelloWorld Live</title><link rel="stylesheet" href="./live.css?v=18"><link rel="stylesheet" href="./offline.css?v=18"><link rel="stylesheet" href="./captions.css?v=18"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HelloWorld Live</title><link rel="stylesheet" href="./live.css?v=33"><link rel="stylesheet" href="./offline.css?v=33"><link rel="stylesheet" href="./captions.css?v=33"></head>
 <body><main>
   <header><a href="../index.html">🌏 HelloWorld</a><span class="badge">LIVE</span></header>
   <aside id="notice" hidden aria-label="알림"><div id="message" role="status" aria-live="polite" aria-atomic="true"></div><button id="dismissNotice" type="button" aria-label="알림 닫기">×</button></aside>
   <section id="setup" class="card">
     <p class="eyebrow">함께 읽는 실시간 자막</p><h1>한 번 보내고,<br>함께 보세요.</h1>
-    <p>같은 Wi-Fi에 연결한 뒤 QR로 입장하세요.<br>노트북에서 음성을 인식하고 선택한 언어의 자막으로 전합니다.</p>
+    <p>같은 Wi-Fi에 연결한 뒤 QR로 입장하세요.<br>Groq 클라우드에서 음성을 인식하고 선택한 언어의 자막으로 전합니다.</p>
     <button id="create" disabled>방 만들기</button>
     <div id="help" hidden><h2>로컬 서버를 실행하세요</h2><p>프로젝트 폴더에서 <code>npm install</code> 후 <code>npm run live</code>를 실행하고 <code>http://localhost:8080/live/</code>를 여세요. GitHub Pages와 파일 직접 열기에서는 송출 서버에 연결할 수 없습니다.</p></div>
   </section>
   <section id="directionPanel" class="card direction-panel" hidden aria-labelledby="directionTitle">
     <h2 id="directionTitle">번역 방향</h2>
-    <div class="direction-fields"><div><label for="sourceLang">시작 언어</label><select id="sourceLang"></select></div><button id="swapLanguages" class="secondary" type="button" aria-label="시작 언어와 도착 언어 맞바꾸기">↕</button><div><label for="targetLang">도착 언어</label><select id="targetLang"></select></div></div>
+    <div class="direction-fields"><div><label for="sourceLang">시작 언어</label><select id="sourceLang"></select></div><button id="swapLanguages" class="secondary" type="button" aria-label="시작 언어와 도착 언어 맞바꾸기">⇄</button><div><label for="targetLang">도착 언어</label><select id="targetLang"></select></div></div>
     <div class="direction-actions"><button id="applyLanguages" type="button" hidden>방향 적용</button><p id="directionSummary" class="hint"></p></div>
     <p id="languageHint" class="hint"></p>
   </section>
   <section id="host" hidden>
     <div class="heading"><h1>진행자 화면</h1><span id="hostStatus" class="badge"></span></div>
+    <details class="card settings-panel" id="settingsPanel"><summary>설정</summary>
+      <label for="geminiApiKey">Gemini API 키</label>
+      <p class="hint" id="keyHelp">이 브라우저에 저장됩니다. 키 변경 후 마이크를 다시 켜세요.</p>
+      <div class="key-settings"><input id="geminiApiKey" type="password" autocomplete="off" aria-describedby="keyHelp" placeholder="API 키 입력"><button type="button" id="saveApiKey">저장</button></div>
+      <p id="settingsStatus" class="hint" role="status"></p>
+      <label for="groqApiKey">Groq API 키 · 음성 인식</label>
+      <p id="groqKeyHelp" class="hint">진행자 브라우저에 저장하며, 음성 인식을 위해 서버로 전송합니다. 저장 후 마이크를 다시 켜면 적용됩니다. 비워 저장하면 서버 기본 키를 사용합니다. 공용 기기에서는 사용 후 삭제하세요.</p>
+      <div class="key-settings"><input id="groqApiKey" type="password" autocomplete="off" aria-describedby="groqKeyHelp" placeholder="Groq API 키 입력"><button type="button" id="saveGroqApiKey">저장</button></div>
+      <p id="groqSettingsStatus" class="hint" role="status"></p>
+      <label for="contextKeywords">핵심 용어 · 선택</label><textarea id="contextKeywords" rows="2" maxlength="500" placeholder="고유명사와 용어를 쉼표로 구분하세요"></textarea><button id="saveContext" type="button" class="secondary">문맥 저장 · 사전 컴파일</button>
+      <div id="contextProgress" class="context-progress" hidden role="status" aria-live="polite"><div><span id="contextProgressText">문맥을 준비하는 중…</span><strong id="contextProgressPercent">0%</strong></div><progress id="contextProgressBar" max="100" value="0">0%</progress></div>
+    </details>
     <div class="card share"><img id="qr" alt="수신 화면 접속 QR 코드" width="220" height="220"><div><h2>QR로 자막에 참여하세요</h2><p>진행자와 같은 Wi-Fi에 먼저 연결하세요.</p><a id="viewerLink" target="_blank" rel="noopener"></a><p id="networkHint"></p><button id="copy" class="secondary">주소 복사</button></div></div>
+    <details class="card participants-panel"><summary>참가자 관리 <span id="participantCount">1명</span></summary><p class="hint">관리자 권한을 부여하면 해당 참여자가 자막 운영을 도울 수 있습니다.</p><ul id="participantList" class="participant-list"></ul></details>
     <div class="card"><div class="actions"><button id="start">송출 시작</button><button id="pause" class="secondary" disabled>일시정지</button><button id="end" class="secondary">방 종료</button></div>
       <section class="offline-panel" aria-labelledby="offlineTitle">
         <h2 id="offlineTitle">🎙 음성 인식 · Gemini 번역</h2>
-        <div id="engineCard" class="engine-card" data-state="loading" role="status" aria-live="polite"><span id="engineBadge" class="engine-badge">확인 중</span><p id="engineStatus">모델 상태 확인 중…</p><small id="engineDetail">Gemini는 클라우드에서 실행됩니다. 로컬 VRAM 사용량은 별도 측정이 필요합니다.</small></div>
-        <p id="activeDirection" class="hint">음성은 노트북에서 인식하고, 원문과 최근 문맥은 Gemini로 전송합니다.</p>
+        <div id="engineCard" class="engine-card" data-state="loading" role="status" aria-live="polite"><span id="engineBadge" class="engine-badge">확인 중</span><p id="engineStatus">모델 상태 확인 중…</p><small id="engineDetail">Groq와 Gemini의 무료 계정이 필요합니다. 음성과 문맥이 클라우드로 전송됩니다.</small></div>
+        <p id="activeDirection" class="hint">음성은 Groq로, 원문과 문맥은 Gemini로 전송합니다.</p>
         <div class="actions"><button id="micStart" type="button" disabled>마이크 켜기</button><button id="micStop" type="button" class="secondary" disabled>마이크 끄기</button><button id="engineRefresh" type="button" class="secondary">모델 상태 확인</button></div>
         <p id="micStatus" role="status">마이크 꺼짐</p><meter id="micLevel" min="0" max="0.15" value="0" aria-label="마이크 입력 크기"></meter>
         <label class="switch-setting"><span>번역 완료 후 자동 송출<small>마이크 번역 결과를 바로 전송합니다.</small></span><input id="autoSend" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span><strong id="autoSendState">ON</strong></label>
@@ -39,10 +52,10 @@
   </section>
   <section id="viewer" hidden>
     <div class="heading"><h1>실시간 자막</h1><span id="viewerStatus" class="badge">연결 중</span></div>
-    <div class="card settings"><label for="fontSize">자막 글자 크기</label><input id="fontSize" type="range" min="24" max="64" value="36"></div>
-    <p class="hint">휴대폰에서는 번역문을 위에 크게, 원문을 아래에 작게 표시합니다. 이전 자막은 위로 스크롤해 읽으세요.</p>
+    <p class="hint">원문과 번역문은 문장 단위로 위아래에 표시됩니다. 이전 자막은 위로 스크롤해 읽으세요.</p>
     <div class="history-heading"><h2>자막 기록</h2><span id="viewerHistoryCount" class="hint">0개</span></div>
     <p id="viewerHistoryEmpty" class="history-empty">자막을 기다리고 있습니다.</p><div class="transcript-container"><ol id="viewerHistory" class="caption-list" tabindex="0" aria-label="수신 자막 목록" aria-live="polite" aria-relevant="additions"></ol><label class="follow-control"><input id="followCaptions" type="checkbox" role="switch" checked><span>↓ 새 자막 따라가기</span></label></div>
+    <details id="viewerParticipantsPanel" class="card participants-panel" hidden><summary>참가자 관리 <span id="viewerParticipantCount">0명</span></summary><p class="hint">관리자 권한으로 참여자 역할을 변경할 수 있습니다.</p><ul id="viewerParticipantList" class="participant-list"></ul></details>
     <p id="viewerNote">진행자가 보내는 자막이 여기에 표시됩니다.</p>
   </section>
-</main><script src="./captions.js?v=18" defer></script><script src="./microphone.js?v=18" defer></script><script src="./inference-queue.js?v=18" defer></script><script src="./offline-host.js?v=18" defer></script><script src="./live.js?v=18" defer></script></body></html>
+</main><button id="latencyToggle" class="latency-toggle" type="button" aria-expanded="false">⚡ Latency</button><aside id="latencyOverlay" class="latency-overlay" hidden><strong>Latency diagnostics</strong><span id="latencyE2e">Server —</span><span id="latencyStt">STT —</span><span id="latencyLlm">LLM —</span><span id="latencyNetwork">Network —</span></aside><script src="./captions.js?v=33" defer></script><script src="./microphone.js?v=33" defer></script><script src="./inference-queue.js?v=33" defer></script><script src="./offline-host.js?v=33" defer></script><script src="./live.js?v=33" defer></script></body></html>

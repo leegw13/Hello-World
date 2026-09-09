@@ -6,6 +6,15 @@
 #dismissNotice{flex:none;background:transparent;color:#536050;font-size:22px;line-height:1;padding:6px;min-width:32px;min-height:32px}
 select:focus-visible{outline:3px solid #d39739;outline-offset:3px}
 main{max-width:1180px;padding:32px 40px 64px}header{margin-bottom:24px;min-height:36px}.card{padding:28px 32px}#setup h1{margin:16px 0 24px;font-size:clamp(32px,3.5vw,48px)}#setup p:not(.eyebrow){color:#53695b;line-height:1.85}#setup #create{margin-top:20px;min-width:180px}
-@media(min-width:900px){main:has(#setup:not([hidden])){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);column-gap:28px;align-items:start}main:has(#setup:not([hidden]))>header{grid-column:1/-1}main:has(#setup:not([hidden]))>#setup,main:has(#setup:not([hidden]))>#directionPanel{margin:12px 0}#setup{min-height:390px}#directionPanel{width:100%}}
+#directionPanel{width:100%;max-width:none;min-width:0}
+#directionPanel .direction-fields{min-width:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.direction-fields>div,.direction-fields select{width:100%;min-width:0}
+@media(max-width:600px){#directionPanel .direction-fields{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:6px}}
+#directionPanel .direction-fields{align-items:end}#swapLanguages{transform:none;display:flex;align-items:center;justify-content:center;align-self:end;font-size:24px;line-height:1;min-height:48px}
 @media(max-width:899px){.direction-panel{max-width:none}}
 @media(max-width:600px){main{padding:20px 16px 40px}.card{padding:22px 20px}header{margin-bottom:20px}#notice{top:12px;right:16px}#setup h1{font-size:32px}}
+.settings-panel{width:100%}.settings-panel summary{cursor:pointer;font-weight:700;font-size:18px}.key-settings{display:flex;gap:12px;align-items:center}.key-settings input{flex:1;min-width:0;width:100%;font:inherit;padding:12px;border:1px solid #c7d4cb;border-radius:12px}.key-settings button{flex:none}
+.latency-toggle{position:fixed;right:16px;bottom:16px;z-index:1200;border-radius:999px;padding:10px 14px;background:#173d2a;box-shadow:0 6px 24px #10281b40}.latency-overlay{position:fixed;right:16px;bottom:68px;z-index:1199;display:grid;gap:5px;min-width:220px;padding:14px 16px;border:1px solid #b8cabd;border-radius:16px;background:#fffffff2;box-shadow:0 8px 28px #10281b38;font-size:13px}.latency-overlay strong{color:#173d2a}.latency-overlay span{font-variant-numeric:tabular-nums}
+
+/* The compact audience feed starts from the smallest readable caption preset. */
+:root{--caption-size:14px}

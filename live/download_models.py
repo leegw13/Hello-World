@@ -6,7 +6,7 @@ from huggingface_hub import snapshot_download
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models'
 SOURCES = {
-    'whisper-small': ('Systran/faster-whisper-small', ['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*']),
+    'whisper-base': ('Systran/faster-whisper-base', ['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*']),
 }
 
 if __name__ == '__main__':

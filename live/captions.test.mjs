@@ -13,10 +13,10 @@ test('catalog has 100 translation and 84 microphone languages, including Javanes
   assert.equal(validPair('id', 'ko'), true); assert.equal(validPair('ko', 'ko'), false); assert.equal(validPair('xx', 'ko'), false);
   assert.equal(speechSupported('ast'), false); assert.equal(LANGUAGES.find(row => row.code === 'jv').speechCode, 'jw');
 });
-test('Korean occupies first column in either direction; other pairs retain direction', () => {
+test('the compact feed always puts the source line directly above translation', () => {
   const forward = columns(caption(1)); assert.equal(forward[0].code, 'ko'); assert.equal(forward[0].text, 'source1');
-  const reverse = columns(caption(2, 'id', 'ko')); assert.equal(reverse[0].code, 'ko'); assert.equal(reverse[0].text, 'target2');
-  assert.equal(reverse[1].code, 'id'); assert.equal(reverse[1].role, '원문');
+  const reverse = columns(caption(2, 'id', 'ko')); assert.equal(reverse[0].code, 'id'); assert.equal(reverse[0].text, 'source2');
+  assert.equal(reverse[1].code, 'ko'); assert.equal(reverse[1].role, '번역');
   assert.equal(columns(caption(3, 'en', 'ja'))[0].code, 'en');
 });
 test('history merges live events without duplicates and restores missing rows on reconnect', () => {

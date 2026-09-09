@@ -18,39 +18,36 @@ HTML 파일을 직접 열어도 자동 생성된 호환 번들을 통해 실행�
 node scripts/build-file-bundle.mjs
 ```
 
-## HelloWorld Live · 로컬 음성 인식 + Gemini 번역
+## HelloWorld Live · Groq 음성 인식 + Gemini 번역
 
-Node.js 22 이상. `npm install` 후 `.env.example`을 `.env`로 복사하고 `GEMINI_API_KEY`를 로컬 편집기로 입력합니다. 키는 채팅이나 Git에 올리지 마세요. `GEMINI_MODEL=gemini-3.6-flash`가 기본이며 변경 가능합니다. `node live/server.mjs` 또는 `start-live.cmd`로 실행합니다. 키 설정 변경 후 서버를 다시 시작하세요.
+Node.js 22 이상. `npm install` 후 `.env.example`을 `.env`로 복사하고 `GROQ_API_KEY`, `GEMINI_API_KEY`를 로컬 편집기로 입력합니다. 기존 .env를 덮어쓰지 마세요. 기본 번역 모델은 `gemini-3.1-flash-lite`, STT는 `whisper-large-v3`입니다. Gemini 1.5/2.0은 종료된 모델이므로 사용하지 않습니다. `npm run live` 또는 `start-live.cmd`로 실행합니다. 키/모델 설정 변경 후 서버를 다시 시작하세요.
 
-진행자는 http://localhost:8080/live/ 에서 언어 선택 → 방 만들기 → 송출 시작을 누릅니다. 수신자는 같은 Wi-Fi에서 QR로 접속합니다. 노트북은 번역을 위해 인터넷 연결이 필요합니다. 음성 파일은 로컬 Whisper로 처리하고, 인식 원문과 같은 방향의 최근 송출 원문 최대 5개를 Google Gemini API에 전송합니다. 입력 문장을 번역하는 기능은 음성 인식 모델 없이도 사용할 수 있습니다. Gemini 키 설정 완료는 실제 연결/권한/결제 검증 완료를 의미하지 않습니다.
+진행자는 http://localhost:8080/live/ 에서 언어 선택 → 방 만들기 → 설정의 핵심 용어 입력 → **문맥 저장 · 사전 컴파일** → 송출 시작 → 마이크 켜기 순서로 사용합니다. 저장하지 않은 문맥도 송출 시작 전에 컴파일하며, 실패하면 송출을 시작하지 않습니다. 문맥 없이도 사용할 수 있습니다. 수신자는 같은 Wi-Fi에서 QR로 접속합니다. GitHub Pages의 기존 정적 회화 앱은 그대로 유지되며, Live에는 Node 서버와 인터넷이 필요합니다.
 
-마이크 번역은 자동 송출 ON이 기본입니다. 스위치를 OFF로 바꾸면 검토 후 송출하며, 입력한 원문 번역은 항상 검토 후 송출합니다. 정지·재개 시 스위치 선택은 유지됩니다. 요청 제한·연결 오류·차단·불완전 응답은 안내하고 송출하지 않습니다. 온라인 장애 시 로컬 번역으로 자동 전환하지 않습니다. 30초 API 시간 제한과 전체 최대 4개 처리 제한을 적용합니다. 방향 변경·일시정지·종료 시 진행 중 번역을 취소합니다.
+### 무료 사용 조건과 제한
 
-### 로컬 음성 인식 설치
+Groq 키는 진행자 화면의 **설정 → Groq API 키 → 저장**에서도 등록할 수 있습니다. 이 경우 `.env`의 `GROQ_API_KEY`는 필요하지 않습니다. 저장한 키는 해당 브라우저에 보관되며 인증된 음성 요청으로 서버에 전달됩니다. 마이크를 다시 켜면 적용되고 서버 재시작은 필요 없습니다. 빈 값으로 저장하면 브라우저 키를 삭제하고 서버 기본 키로 돌아갑니다. 수신자 상태/자막에는 포함하지 않습니다. 공용 기기에서는 사용 후 삭제하고, 외부 네트워크에서는 HTTPS를 사용하세요.
 
-```powershell
-python -m venv --system-site-packages .venv-live
-.\.venv-live\Scripts\python.exe -m pip install -r live/requirements.txt
-.\.venv-live\Scripts\python.exe live/download_models.py
-```
+Groq/Google의 **무료 티어 계정과 할당량**이 필요합니다. 무료 전용 API URL은 없으며, 유료 결제가 연결된 키의 청구를 이 코드가 차단하거나 무료로 변경할 수는 없습니다. 각 콘솔에서 요금제를 확인하세요. API 키를 Git이나 채팅에 올리지 마세요. 음성 WAV와 인식용 키워드는 Groq로, 인식 원문·최근 같은 방향 원문 2개·용어집은 Gemini로 전송됩니다. 무료 Gemini 데이터 이용 정책도 확인하세요.
 
-CUDA PyTorch를 별도로 준비해야 합니다. 현재 환경은 기존 CUDA PyTorch 2.1.2를 재사용합니다. Whisper small만 다운로드하며 M2M100·Transformers·SentencePiece는 번역 런타임에서 사용하지 않습니다. protobuf, onnxruntime, CTranslate2는 음성 인식/VAD에 필요합니다. CPU 실행은 `LIVE_DEVICE=cpu`, Python 경로는 `LIVE_PYTHON`으로 지정합니다.
+- Groq: 확정된 음성만 업로드합니다. 중간 partial은 호출하지 않습니다. 시작 간격 3.1초, 대기 최대 8개, 대기 포함 60초 제한, 개별 HTTP 30초 제한입니다. 기본 20 RPM 범위에 맞췄지만 계정의 시간/일 음성량 제한은 별개입니다. 계속 빠르게 말하면 대기 또는 명시적 오류가 생길 수 있습니다.
+- Gemini: `isFinal === true`만 번역합니다. 컴파일과 번역은 같은 직렬 큐(대기 최대 8개)를 공유하며 기본 요청 시작 간격은 400ms입니다. `GEMINI_MIN_INTERVAL_MS`로 계정 RPM에 맞춰 늘릴 수 있습니다(예: 5 RPM은 12000ms 이상). 할당량이 작은 계정에서는 지연이 늘어납니다.
+- 429/503은 **같은 모델**로 최대 2회 재시도하며 1초/2초 지수 백오프와 큐 간격을 모두 적용합니다. 모델 자동 전환은 없습니다. 재시도 후 실패하면 원문만 표시하고 번역 칸은 비워 둡니다. 서버 과부하 503 자체의 완전한 방지는 보장할 수 없습니다.
+- 문맥 컴파일은 저장당 비스트리밍 Gemini 요청 1회입니다. 같은 입력/언어는 캐시하며, JSON 검증 실패나 방향 변경 중 응답은 저장하지 않습니다. 송출 중 문맥 변경은 허용하지 않습니다. 방 메모리만 사용하므로 서버 재시작/새 방/방향 변경 시 재컴파일이 필요합니다.
 
-### 자막과 언어
+### 자막과 실행 구조
 
-100개 언어 선택 항목과 84개 마이크 입력 항목을 유지합니다. 이는 앱의 선택 목록이며 Gemini의 모든 언어 조합 품질을 검증한 것은 아닙니다. 나머지 입력 언어는 텍스트 전용입니다. 데스크톱은 한국어를 왼쪽에 더 크게 표시하며, 모바일 수신 화면은 번역문을 위에 크게·원문을 아래에 작게 표시합니다. 새 자막 따라가기는 목록 하단 우측에서 조절합니다. 최근 500개 자막을 복원하며 서버 종료 시 삭제됩니다. 방향 적용 시 일시정지하고 기록은 유지됩니다. 진행자 새로고침 시 제어권 복구는 아직 지원하지 않습니다.
+연속 음성은 4초, 자연스러운 무음은 360ms에서 분할합니다. WebSocket 세션마다 STT부터 번역까지 처리 중 1건 + 합쳐진 다음 버퍼 1개만 유지합니다. 처리 중 들어온 확정 음성은 다음 버퍼에 순서대로 합치며, 최대 16초를 넘으면 오래된 미전송 음성부터 버리고 안내합니다. 마이크 종료 시 다음 버퍼까지 전송 완료를 기다립니다. 서버 처리 지연/429/503과 업로드 혼잡은 마이크를 끄지 않는 경고로 처리하며, 업로드 혼잡 시 현재 프레임은 건너뛰고 연결이 회복되면 자동 재개합니다. 장시간 지연에서 무손실이나 지연 없는 번역을 보장하지는 않습니다.
 
-공유기 기기 격리를 해제한 같은 Wi-Fi에서 사용합니다. 필요하면 `LIVE_PUBLIC_URL=http://노트북주소:8080`을 지정하세요. 신뢰하는 로컬 네트워크용이며 공개 인터넷 배포용 인증·HTTPS는 포함하지 않습니다.
+마이크 번역 자동 송출 ON이 기본이며 OFF에서는 검토 후 송출합니다. 입력한 원문의 번역도 검토 후 송출합니다. 429/503 최종 실패는 자동 송출 시 원문 전용 기록으로 남으며, 수동 검토에서는 번역을 직접 입력해 전송할 수 있습니다. 취소는 임시 자막 기여분을 즉시 제거합니다. 빈 onset/말줄임표는 표시하지 않고, 1.5초 내 후속 발화는 같은 카드에 합치되 utteranceId별 패치/취소 범위를 유지합니다. 레벨 미터는 AnalyserNode RMS를 애니메이션 프레임으로 갱신합니다.
 
-### 번역 제공자 확장
+Node 서버는 Python 프로세스나 GPU IPC를 실행하지 않습니다. `offline-engine.mjs` 파일명은 호환성을 위해 남았으나 내부는 Groq 어댑터입니다. 기존 Python 스크립트·모델·가상환경은 레거시 자료로 보존했으며 Live 실행에 필요하지 않습니다. 구 GPU 취소 진단은 의도적으로 실행을 막았습니다. 클라우드 fetch 취소는 클라이언트 요청과 큐를 중단할 뿐, Groq 내부 GPU 작업/사용량의 즉시 취소를 보장하지 않습니다.
 
-`live/translation-provider.mjs`의 계약은 `getStatus()`와 `translate({text, sourceLang, targetLang, context, signal})`입니다. 결과는 `{original, translated, sourceLang, targetLang, provider}`입니다. `createTranslationEngine({speech, provider})`로 주입할 수 있습니다.
+기존 언어 선택 목록은 유지됩니다. 실제 Groq/Gemini의 모든 언어 품질을 검증한 것은 아닙니다. 최근 500개 자막은 방 메모리에 보관되며 서버 종료 시 사라집니다. 방향 변경은 송출을 일시정지하고 문맥만 무효화하며 기록은 유지합니다. 진행자 새로고침 시 제어권 복구는 지원하지 않습니다. 신뢰하는 로컬 네트워크용이며 공개 인터넷용 인증/HTTPS는 포함하지 않습니다.
 
-향후 TranslateGemma 4B 양자화 어댑터를 별도 로컬 프로세스/서버에 연결하고 `createTranslationProvider` 팩토리에 등록하면 송출·UI·음성 인식 코드를 바꿀 필요가 없습니다. 해당 모델의 전용 템플릿과 토큰 한도에 맞게 context를 처리하고 AbortSignal 취소를 지원해야 합니다. 현재 로컬 번역 어댑터와 자동 fallback은 구현되지 않았습니다. 대체 제공자 또는 fallback을 구성할 때 지원 언어·실패 조건·사용한 제공자 표시를 명시적으로 관리하세요.
+검증: `npm test` (외부 API를 호출하지 않는 회귀/계약 테스트). 실제 Gemini 확인은 무료 계정과 키를 확인한 뒤 `node live/gemini-smoke.mjs`를 명시적으로 실행하세요. 이 명령은 예시 문장을 외부 API에 보내고 할당량을 사용합니다.
 
-검증: `npm test`. 음성 단독 검증: `.\.venv-live\Scripts\python.exe live/offline_smoke.py recordings/offline-test.wav`. 실제 Gemini 검증: `.env` 설정 후 `node live/gemini-smoke.mjs` (짧은 예시 문장을 Google로 보내며 사용량이 발생할 수 있음).
-
-공식 근거: [Gemini REST API](https://ai.google.dev/api/generate-content), [모델 목록](https://ai.google.dev/gemini-api/docs/models).
+공식 문서: [Groq 음성 인식](https://console.groq.com/docs/speech-to-text), [Groq 한도](https://console.groq.com/docs/rate-limits), [Gemini 무료 티어](https://ai.google.dev/gemini-api/docs/pricing), [Gemini 모델 종료 안내](https://ai.google.dev/gemini-api/docs/deprecations).
 
 ## 파일 구조
 

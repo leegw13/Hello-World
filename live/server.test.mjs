@@ -135,3 +135,40 @@ test('room lifecycle, authorization, two receivers, reconnect and QR', async () 
     const forbidden = await request('/api/rooms', { method: 'POST', headers: { Origin: 'http://untrusted.example' }, body: '{}' }); assert.equal(forbidden.status, 403);
   } finally { for (const controller of controllers) controller.abort(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
+
+test('host tracks participants and can delegate or revoke an admin role', async () => {
+  const { server } = createLiveServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const controller = new AbortController();
+  const request = (path, options) => fetch(base + path, options);
+  try {
+    const room = await (await request('/api/rooms', { method: 'POST', body: '{}' })).json();
+    const path = `/api/rooms/${room.id}`;
+    const events = await request(`${path}/events?participant=listener-1`, { signal: controller.signal });
+    assert.equal(events.status, 200);
+    const reader = events.body.getReader(); let buffer = '', identity;
+    while (!identity) {
+      if (!buffer.includes('\n\n')) { buffer += new TextDecoder().decode((await reader.read()).value); continue; }
+      const frame = buffer.slice(0, buffer.indexOf('\n\n')); buffer = buffer.slice(buffer.indexOf('\n\n') + 2);
+      const state = frame.startsWith('data: ') && JSON.parse(frame.slice(6));
+      if (state?.type === 'room:identity') identity = state.participant;
+    }
+    assert.equal(identity.id, 'listener-1');
+    const headers = { Authorization: `Bearer ${room.token}`, 'Content-Type': 'application/json' };
+    let response = await request(`${path}/participants`, { headers });
+    assert.equal(response.status, 200);
+    let data = await response.json();
+    assert.deepEqual(data.participants.map(person => person.role).sort(), ['HOST', 'LISTENER']);
+    response = await request(`${path}/participants/listener-1`, { method: 'POST', headers, body: JSON.stringify({ admin: true }) });
+    data = await response.json();
+    assert.equal(data.participants.find(person => person.id === 'listener-1').role, 'ADMIN');
+    response = await request(`${path}/participants/listener-1`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Live-Participant-Id': identity.id, 'X-Live-Participant-Token': identity.accessToken }, body: JSON.stringify({ admin: false }) });
+    data = await response.json();
+    assert.equal(data.participants.find(person => person.id === 'listener-1').role, 'LISTENER');
+    response = await request(`${path}/participants/listener-1`, { method: 'POST', headers, body: JSON.stringify({ admin: false }) });
+    data = await response.json();
+    assert.equal(data.participants.find(person => person.id === 'listener-1').role, 'LISTENER');
+    assert.equal((await request(`${path}/participants`, { headers: { Authorization: 'Bearer wrong' } })).status, 403);
+  } finally { controller.abort(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+});
