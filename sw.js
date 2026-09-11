@@ -1,4 +1,4 @@
-const CACHE = "helloworld-static-v35";
+const CACHE = "helloworld-static-v36";
 const ASSETS = [
   "./", "./index.html", "./app.html", "./manifest.webmanifest", "./sw.js",
   "./css/style.css", "./live/index.html", "./live/live.css", "./live/live.js",

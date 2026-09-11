@@ -32,7 +32,7 @@ function localText(row) {
 }
 
 function phraseHtml(row, className = "phrase") {
-  return `<div class="${className}"><div class="ko">${escapeHtml(row.ko)}</div><div class="${config.targetKey}" lang="${language}">${escapeHtml(localText(row))}</div>${row.pron ? `<div class="pron">${escapeHtml(row.pron)}</div>` : ""}<button class="phrase-expand" type="button" data-phrase-big="${escapeHtml(localText(row))}" data-phrase-sub="${escapeHtml(row.pron || row.ko)}" aria-label="${escapeHtml(row.ko)} 크게 보기">크게 보기 ↗</button></div>`;
+  return `<button class="${className}" type="button" data-phrase-big="${escapeHtml(localText(row))}" data-phrase-sub="${escapeHtml(row.pron || row.ko)}" aria-describedby="phraseHint"><span class="ko">${escapeHtml(row.ko)}</span><span class="${config.targetKey}" lang="${language}">${escapeHtml(localText(row))}</span>${row.pron ? `<span class="pron">${escapeHtml(row.pron)}</span>` : ""}</button>`;
 }
 
 function renderBasic() {
