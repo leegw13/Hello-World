@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HelloWorld Live</title><link rel="stylesheet" href="./live.css?v=33"><link rel="stylesheet" href="./offline.css?v=33"><link rel="stylesheet" href="./captions.css?v=33"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HelloWorld Live</title><link rel="stylesheet" href="./live.css?v=35"><link rel="stylesheet" href="./offline.css?v=35"><link rel="stylesheet" href="./captions.css?v=35"></head>
 <body><main>
   <header><a href="../index.html">🌏 HelloWorld</a><span class="badge">LIVE</span></header>
   <aside id="notice" hidden aria-label="알림"><div id="message" role="status" aria-live="polite" aria-atomic="true"></div><button id="dismissNotice" type="button" aria-label="알림 닫기">×</button></aside>
@@ -17,7 +17,25 @@
     <p id="languageHint" class="hint"></p>
   </section>
   <section id="host" hidden>
-    <div class="heading"><h1>진행자 화면</h1><span id="hostStatus" class="badge"></span></div>
+    <div class="heading"><h1>진행자 화면</h1><span id="hostStatus" class="badge" role="status"></span></div>
+    <ol class="host-steps" aria-label="송출 준비 순서"><li>1. 언어 선택</li><li>2. 준비 상태 확인</li><li>3. 송출 시작</li><li>4. 마이크 켜기</li></ol>
+    <div class="card broadcast-card"><div class="actions"><button id="start">송출 시작</button><button id="pause" class="secondary" disabled>일시정지</button><button id="end" class="secondary danger-action">방 종료</button></div>
+      <p id="broadcastGuide" class="broadcast-guide" role="status">준비 상태를 확인하고 송출을 시작하세요.</p>
+      <section class="offline-panel" aria-labelledby="offlineTitle">
+        <h2 id="offlineTitle">🎙 음성 인식 · Gemini 번역</h2>
+        <div id="engineCard" class="engine-card" data-state="loading" role="status" aria-live="polite"><span id="engineBadge" class="engine-badge">확인 중</span><p id="engineStatus">모델 상태 확인 중…</p><small id="engineDetail">Groq와 Gemini의 무료 계정이 필요합니다. 음성과 문맥이 클라우드로 전송됩니다.</small></div>
+        <p id="activeDirection" class="hint">음성은 Groq로, 원문과 문맥은 Gemini로 전송합니다.</p>
+        <div class="actions"><button id="micStart" type="button" disabled>마이크 켜기</button><button id="micStop" type="button" class="secondary" disabled>마이크 끄기</button><button id="engineRefresh" type="button" class="secondary">모델 상태 확인</button></div>
+        <p id="micStatus" role="status">마이크 꺼짐</p><meter id="micLevel" min="0" max="0.15" value="0" aria-label="마이크 입력 크기"></meter>
+        <label class="switch-setting"><span>번역 완료 후 자동 송출<small>마이크 번역 결과를 바로 전송합니다.</small></span><input id="autoSend" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span><strong id="autoSendState">ON</strong></label>
+        <p class="hint">기본은 자동 송출 ON입니다. OFF로 바꾸면 번역을 검토한 뒤 전송합니다. 입력한 원문 번역은 항상 검토 후 전송합니다. 짧게 말하고 잠깐 쉬어 주세요. 일시정지하면 마이크와 처리 대기가 취소됩니다.</p>
+        <p id="queueStatus" role="status"></p>
+        <div id="drafts" aria-label="번역 검토 대기함"></div>
+      </section>
+      <details class="manual-caption"><summary>직접 입력해서 자막 보내기</summary><form id="captionForm"><label id="originalLabel" for="original">원문 · 선택</label><textarea id="original" maxlength="2000" rows="3" placeholder="원문을 입력하세요"></textarea><label id="translatedLabel" for="translated">번역문</label><textarea id="translated" maxlength="2000" rows="4" placeholder="전달할 번역문을 입력하세요" required></textarea><button id="send" disabled>자막 전송</button></form>
+      <button id="translateLocal" type="button" class="secondary" disabled>입력한 원문 번역 · 최대 500자</button>
+      </details><p id="sent" role="status"></p><button id="newRoom" hidden class="secondary">새 방 만들기</button>
+    </div>
     <details class="card settings-panel" id="settingsPanel"><summary>설정</summary>
       <label for="geminiApiKey">Gemini API 키</label>
       <p class="hint" id="keyHelp">이 브라우저에 저장됩니다. 키 변경 후 마이크를 다시 켜세요.</p>
@@ -32,30 +50,15 @@
     </details>
     <div class="card share"><img id="qr" alt="수신 화면 접속 QR 코드" width="220" height="220"><div><h2>QR로 자막에 참여하세요</h2><p>진행자와 같은 Wi-Fi에 먼저 연결하세요.</p><a id="viewerLink" target="_blank" rel="noopener"></a><p id="networkHint"></p><button id="copy" class="secondary">주소 복사</button></div></div>
     <details class="card participants-panel"><summary>참가자 관리 <span id="participantCount">1명</span></summary><p class="hint">관리자 권한을 부여하면 해당 참여자가 자막 운영을 도울 수 있습니다.</p><ul id="participantList" class="participant-list"></ul></details>
-    <div class="card"><div class="actions"><button id="start">송출 시작</button><button id="pause" class="secondary" disabled>일시정지</button><button id="end" class="secondary">방 종료</button></div>
-      <section class="offline-panel" aria-labelledby="offlineTitle">
-        <h2 id="offlineTitle">🎙 음성 인식 · Gemini 번역</h2>
-        <div id="engineCard" class="engine-card" data-state="loading" role="status" aria-live="polite"><span id="engineBadge" class="engine-badge">확인 중</span><p id="engineStatus">모델 상태 확인 중…</p><small id="engineDetail">Groq와 Gemini의 무료 계정이 필요합니다. 음성과 문맥이 클라우드로 전송됩니다.</small></div>
-        <p id="activeDirection" class="hint">음성은 Groq로, 원문과 문맥은 Gemini로 전송합니다.</p>
-        <div class="actions"><button id="micStart" type="button" disabled>마이크 켜기</button><button id="micStop" type="button" class="secondary" disabled>마이크 끄기</button><button id="engineRefresh" type="button" class="secondary">모델 상태 확인</button></div>
-        <p id="micStatus" role="status">마이크 꺼짐</p><meter id="micLevel" min="0" max="0.15" value="0" aria-label="마이크 입력 크기"></meter>
-        <label class="switch-setting"><span>번역 완료 후 자동 송출<small>마이크 번역 결과를 바로 전송합니다.</small></span><input id="autoSend" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span><strong id="autoSendState">ON</strong></label>
-        <p class="hint">기본은 자동 송출 ON입니다. OFF로 바꾸면 번역을 검토한 뒤 전송합니다. 입력한 원문 번역은 항상 검토 후 전송합니다. 짧게 말하고 잠깐 쉬어 주세요. 일시정지하면 마이크와 처리 대기가 취소됩니다.</p>
-        <p id="queueStatus" role="status"></p>
-        <div id="drafts" aria-label="번역 검토 대기함"></div>
-      </section>
-      <form id="captionForm"><label id="originalLabel" for="original">원문 · 선택</label><textarea id="original" maxlength="2000" rows="3" placeholder="원문을 입력하세요"></textarea><label id="translatedLabel" for="translated">번역문</label><textarea id="translated" maxlength="2000" rows="4" placeholder="전달할 번역문을 입력하세요" required></textarea><button id="send" disabled>자막 전송</button></form>
-      <button id="translateLocal" type="button" class="secondary" disabled>입력한 원문 번역 · 최대 500자</button>
-      <p id="sent" role="status"></p><button id="newRoom" hidden class="secondary">새 방 만들기</button>
-    </div>
     <section class="host-history" aria-label="송출 자막 기록"><div class="history-heading"><h2>송출 자막 기록</h2><span id="hostHistoryCount" class="hint">0개</span></div><p id="hostHistoryEmpty" class="history-empty">전송한 자막이 순서대로 쌓입니다.</p><ol id="hostHistory" class="caption-list" tabindex="0" aria-label="송출 자막 목록"></ol></section>
   </section>
   <section id="viewer" hidden>
     <div class="heading"><h1>실시간 자막</h1><span id="viewerStatus" class="badge">연결 중</span></div>
     <p class="hint">원문과 번역문은 문장 단위로 위아래에 표시됩니다. 이전 자막은 위로 스크롤해 읽으세요.</p>
+    <div class="caption-toolbar" aria-label="자막 보기 설정"><label for="captionSize">글자 크기<select id="captionSize"><option value="18">작게</option><option value="24" selected>보통</option><option value="32">크게</option></select></label><label for="captionMode">보기 방식<select id="captionMode"><option value="history">전체 기록</option><option value="latest">최신 자막 크게</option></select></label></div>
     <div class="history-heading"><h2>자막 기록</h2><span id="viewerHistoryCount" class="hint">0개</span></div>
     <p id="viewerHistoryEmpty" class="history-empty">자막을 기다리고 있습니다.</p><div class="transcript-container"><ol id="viewerHistory" class="caption-list" tabindex="0" aria-label="수신 자막 목록" aria-live="polite" aria-relevant="additions"></ol><label class="follow-control"><input id="followCaptions" type="checkbox" role="switch" checked><span>↓ 새 자막 따라가기</span></label></div>
     <details id="viewerParticipantsPanel" class="card participants-panel" hidden><summary>참가자 관리 <span id="viewerParticipantCount">0명</span></summary><p class="hint">관리자 권한으로 참여자 역할을 변경할 수 있습니다.</p><ul id="viewerParticipantList" class="participant-list"></ul></details>
     <p id="viewerNote">진행자가 보내는 자막이 여기에 표시됩니다.</p>
   </section>
-</main><button id="latencyToggle" class="latency-toggle" type="button" aria-expanded="false">⚡ Latency</button><aside id="latencyOverlay" class="latency-overlay" hidden><strong>Latency diagnostics</strong><span id="latencyE2e">Server —</span><span id="latencyStt">STT —</span><span id="latencyLlm">LLM —</span><span id="latencyNetwork">Network —</span></aside><script src="./captions.js?v=33" defer></script><script src="./microphone.js?v=33" defer></script><script src="./inference-queue.js?v=33" defer></script><script src="./offline-host.js?v=33" defer></script><script src="./live.js?v=33" defer></script></body></html>
+</main><button id="latencyToggle" class="latency-toggle" type="button" aria-expanded="false">⚡ Latency</button><aside id="latencyOverlay" class="latency-overlay" hidden><strong>Latency diagnostics</strong><span id="latencyE2e">Server —</span><span id="latencyStt">STT —</span><span id="latencyLlm">LLM —</span><span id="latencyNetwork">Network —</span></aside><script src="../js/live-view-controls.js" defer></script><script src="./captions.js?v=35" defer></script><script src="./microphone.js?v=35" defer></script><script src="./inference-queue.js?v=35" defer></script><script src="./offline-host.js?v=35" defer></script><script src="./live.js?v=35" defer></script></body></html>

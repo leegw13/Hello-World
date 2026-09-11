@@ -23,22 +23,23 @@
     </header>
     <main>
       <section class="screen" id="basic">
-        <div class="section-title"><h2>Basic Phrases</h2><p>기본 표현을 눌러 확인하세요</p></div>
+        <div class="section-title"><h2>기본 표현</h2><p>기본 표현을 눌러 확인하세요</p></div>
         <div class="basic-accordion" id="basicList"></div>
       </section>
       <section class="screen" id="talk" hidden>
-        <div class="section-title"><h2>Let's Talk!</h2><p>주제를 선택해 대화를 시작하세요</p></div>
+        <div class="section-title"><h2>상황별 대화</h2><p>주제를 선택해 대화를 시작하세요</p></div>
         <div class="topic-grid" id="topicPicker"></div>
         <div id="talkFlow"></div>
       </section>
       <section class="screen" id="translate" hidden>
-        <div class="section-title"><h2>Translate</h2><p>오프라인 문구 검색과 온라인 번역</p></div>
+        <div class="section-title"><h2>번역</h2><p>오프라인 문구 검색과 온라인 번역</p></div>
         <div class="translation-box">
           <div class="dir-row">
             <div class="dir-chip" id="dirFrom">🇰🇷 한국어</div>
             <button class="swap-btn" id="swapBtn" type="button" aria-label="번역 방향 바꾸기">⇄</button>
             <div class="dir-chip" id="dirTo"></div>
           </div>
+          <label class="input-label" for="srcText">번역할 문장</label>
           <textarea class="tr-input" id="srcText" rows="3" maxlength="500" placeholder="번역할 문장을 입력하세요."></textarea>
           <div class="tr-meta"><span>Enter로 번역 · Shift+Enter 줄바꿈</span><span id="charCount">0자</span></div>
           <div class="tr-actions">
@@ -46,7 +47,7 @@
             <button class="tr-clear" id="clearBtn" type="button">지우기</button>
           </div>
         </div>
-        <div id="trResult"></div>
+        <div id="trResult" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="tr-history" id="trHistoryWrap" hidden>
           <div class="tr-history-head"><span>최근 번역</span><button class="tr-history-clear" id="historyClear" type="button">전체 삭제</button></div>
           <div id="trHistory"></div>
@@ -63,24 +64,26 @@
   <div class="big-view" id="bigView" hidden role="dialog" aria-modal="true" aria-labelledby="bigViewLabel">
     <div class="big-inner">
       <div class="big-label" id="bigViewLabel">상대에게 보여주세요</div>
-      <div class="big-text" id="bigText"></div>
-      <div class="big-sub" id="bigSub"></div>
+      <div class="big-content" tabindex="0" role="region" aria-label="확대한 표현">
+        <div class="big-text" id="bigText"></div>
+        <div class="big-sub" id="bigSub"></div>
+      </div>
       <button class="big-close-btn" data-close-big type="button">닫기</button>
       <div class="big-close">화면 바깥쪽을 누르거나 Esc 키로 닫을 수 있습니다.</div>
     </div>
   </div>
   <nav class="bottom-nav" aria-label="주요 기능">
     <div class="bottom-nav-inner">
-      <button class="nav-btn active" data-tab="basic"><span class="nav-icon">📚</span><span class="nav-label">Basic Phrases</span></button>
-      <button class="nav-btn" data-tab="talk"><span class="nav-icon">💬</span><span class="nav-label">Let's Talk!</span></button>
-      <button class="nav-btn" data-tab="translate"><span class="nav-icon">🔄</span><span class="nav-label">Translate</span></button>
+      <button class="nav-btn active" data-tab="basic" aria-current="page"><span class="nav-icon">📚</span><span class="nav-label">기본 표현</span></button>
+      <button class="nav-btn" data-tab="talk"><span class="nav-icon">💬</span><span class="nav-label">상황별 대화</span></button>
+      <button class="nav-btn" data-tab="translate"><span class="nav-icon">🔄</span><span class="nav-label">번역</span></button>
     </div>
   </nav>
   <script>
     if (location.protocol === "file:" || new URLSearchParams(location.search).get("compat") === "1") {
       var localLanguage = new URLSearchParams(location.search).get("lang") === "vi" ? "vi" : "id";
-      document.write('<script src="./data/generated/' + localLanguage + '.js?v=12"><\/script>');
-      document.write('<script defer src="./js/generated/app.bundle.js?v=12"><\/script>');
+      document.write('<script src="./data/generated/' + localLanguage + '.js?v=13"><\/script>');
+      document.write('<script defer src="./js/generated/app.bundle.js?v=13"><\/script>');
     } else {
       document.write('<script type="module" src="./js/app.js"><\/script>');
     }

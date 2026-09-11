@@ -119,6 +119,15 @@
       $('micStop').disabled = !this.recording;
       $('translateLocal').disabled = !this.ready || !room || room.status === 'ended';
       $('autoSend').disabled = room?.status !== 'live';
+      const guide = $('broadcastGuide');
+      if (guide) {
+        guide.textContent = room?.status === 'ended' ? '방이 종료되었습니다. 새 방을 만들어 다시 시작하세요.'
+          : !this.ready || this.speechReady === false ? '음성 인식 준비 상태를 확인하세요. 필요한 API 키는 아래 설정에서 입력할 수 있습니다.'
+          : !this.canRecord() ? '이 기기에서는 마이크를 사용할 수 없습니다. 직접 입력해서 자막 보내기를 이용하세요.'
+          : room?.status !== 'live' ? '준비되었습니다. 송출 시작을 누른 뒤 마이크를 켜세요.'
+          : this.recording ? '마이크로 듣고 있습니다. 아래 입력 크기와 처리 상태를 확인하세요.'
+          : '송출 중입니다. 마이크 켜기를 누르면 음성 인식을 시작합니다.';
+      }
       if ($('saveContext')) $('saveContext').disabled = this.compiling || !room || ['live', 'ended'].includes(room.status);
       if ($('contextKeywords')) $('contextKeywords').disabled = this.compiling || ['live', 'ended'].includes(room?.status);
     }
@@ -150,6 +159,7 @@
       this.wakeLock?.release?.().catch?.(() => {}); this.wakeLock = null;
       $('autoSendState').textContent = $('autoSend').checked ? 'ON' : 'OFF';
       $('micStart').disabled = !this.ready || this.speechReady === false || !this.canRecord() || this.getRoom()?.status !== 'live'; $('micStop').disabled = true;
+      if ($('broadcastGuide')) $('broadcastGuide').textContent = '마이크가 꺼져 있습니다. 준비 상태를 확인한 뒤 다시 켜세요.';
     }
     enqueue(job) {
       const room = this.getRoom();
@@ -172,6 +182,8 @@
       if ((job.type === 'translate' && job.editorVersion === this.editorVersion && $('original').value.trim() === job.text) || (!$('original').value && !$('translated').value)) this.select(candidate);
     }
     select(candidate) {
+      const editor = $('original').closest?.('.manual-caption');
+      if (editor) editor.open = true;
       $('original').value = candidate.original; $('translated').value = candidate.translated;
       this.editorVersion++; this.selectedId = candidate.id; this.selectedUtteranceId = candidate.utteranceId;
       this.message('번역문을 확인·수정한 뒤 자막 전송을 누르세요.');

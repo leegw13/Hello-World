@@ -15,6 +15,15 @@ main{max-width:1180px;padding:32px 40px 64px}header{margin-bottom:24px;min-heigh
 @media(max-width:600px){main{padding:20px 16px 40px}.card{padding:22px 20px}header{margin-bottom:20px}#notice{top:12px;right:16px}#setup h1{font-size:32px}}
 .settings-panel{width:100%}.settings-panel summary{cursor:pointer;font-weight:700;font-size:18px}.key-settings{display:flex;gap:12px;align-items:center}.key-settings input{flex:1;min-width:0;width:100%;font:inherit;padding:12px;border:1px solid #c7d4cb;border-radius:12px}.key-settings button{flex:none}
 .latency-toggle{position:fixed;right:16px;bottom:16px;z-index:1200;border-radius:999px;padding:10px 14px;background:#173d2a;box-shadow:0 6px 24px #10281b40}.latency-overlay{position:fixed;right:16px;bottom:68px;z-index:1199;display:grid;gap:5px;min-width:220px;padding:14px 16px;border:1px solid #b8cabd;border-radius:16px;background:#fffffff2;box-shadow:0 8px 28px #10281b38;font-size:13px}.latency-overlay strong{color:#173d2a}.latency-overlay span{font-variant-numeric:tabular-nums}
+.host-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.host-steps li{padding:6px 10px;border-radius:8px;background:#e3eee6;color:#285b40;font-size:14px}
+.broadcast-card{border-color:#8ca995}
+.broadcast-guide{padding:12px 16px;border-radius:12px;background:#e3eee6;color:#285b40}
+.danger-action{margin-left:auto;color:#9b3025;background:#fff1ee}
+.manual-caption{margin-top:24px;border-top:1px solid #dbe4dc;padding-top:18px}
+summary{cursor:pointer;min-height:44px;align-content:center}
+summary:focus-visible{outline:3px solid #d39739;outline-offset:3px}
+@media(max-width:600px){.broadcast-card>.actions{display:grid;grid-template-columns:1fr 1fr}.broadcast-card>.actions #start{grid-column:1/-1}.danger-action{margin:0}}
 
 /* The compact audience feed starts from the smallest readable caption preset. */
 :root{--caption-size:14px}

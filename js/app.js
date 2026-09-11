@@ -9,6 +9,19 @@ const config = LANGUAGES[language];
 const languageUx = KIOSKS[language];
 const state = { data: null, reverse: false, activeTopic: null, translator: null, history: createHistory(config.historyKey), lastResult: null };
 const $ = selector => document.querySelector(selector);
+const tabPositions = { basic: 0, talk: 0, translate: 0 };
+let activeTab = "basic";
+let bigViewTrigger = null;
+
+function syncDisclosureState() {
+  document.querySelectorAll(".basic-toggle,.basic-sub-toggle,.question-btn,.choice-btn").forEach((button, index) => {
+    const panel = button.nextElementSibling;
+    if (!panel) return;
+    panel.id ||= `disclosure-${index}`;
+    button.setAttribute("aria-controls", panel.id);
+    button.setAttribute("aria-expanded", String(button.classList.contains("open")));
+  });
+}
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -19,7 +32,7 @@ function localText(row) {
 }
 
 function phraseHtml(row, className = "phrase") {
-  return `<div class="${className}"><div class="ko">${escapeHtml(row.ko)}</div><div class="${config.targetKey}">${escapeHtml(localText(row))}</div>${row.pron ? `<div class="pron">${escapeHtml(row.pron)}</div>` : ""}</div>`;
+  return `<div class="${className}"><div class="ko">${escapeHtml(row.ko)}</div><div class="${config.targetKey}" lang="${language}">${escapeHtml(localText(row))}</div>${row.pron ? `<div class="pron">${escapeHtml(row.pron)}</div>` : ""}<button class="phrase-expand" type="button" data-phrase-big="${escapeHtml(localText(row))}" data-phrase-sub="${escapeHtml(row.pron || row.ko)}" aria-label="${escapeHtml(row.ko)} 크게 보기">크게 보기 ↗</button></div>`;
 }
 
 function renderBasic() {
@@ -88,7 +101,7 @@ function renderTopics() {
   $("#topicPicker").innerHTML = Object.entries(state.data.topics).map(([key, topic]) => {
     const title = topic.title || key;
     const emoji = title.match(/^\p{Extended_Pictographic}/u)?.[0] || "💬";
-    return `<button class="topic" data-topic="${escapeHtml(key)}" type="button"><span class="emoji">${emoji}</span><div class="ko">${escapeHtml(title)}</div><div class="${config.targetKey}">${topic.q?.length || 0} questions</div></button>`;
+    return `<button class="topic" data-topic="${escapeHtml(key)}" type="button"><span class="emoji">${emoji}</span><div class="ko">${escapeHtml(title)}</div><div class="${config.targetKey}">${topic.q?.length || 0}개 질문</div></button>`;
   }).join("");
 }
 
@@ -101,23 +114,28 @@ function renderQuestionList(key) {
 }
 
 function renderChoices(question, questionIndex) {
-  return `<div class="choice-label">ANSWER EXAMPLES</div><div class="choice-list">${(question.choices || []).map((choice, choiceIndex) => `<div class="choice-item"><button class="choice-btn" data-choice="${questionIndex}-${choiceIndex}" type="button"><span class="ctext"><span class="t-${config.targetKey}">${escapeHtml(localText(choice))}</span><span class="t-pron">${escapeHtml(choice.pron || "")}</span><span class="t-ko">${escapeHtml(choice.ko)}</span></span><span class="ctoggle">⌄</span></button><div class="followup-list" data-followups="${questionIndex}-${choiceIndex}"><div class="fl-label">FOLLOW-UP QUESTIONS</div>${(choice.followups || []).map((item, index) => `<div class="followup-item"><div class="fnum">${index + 1}</div><span class="t-${config.targetKey}">${escapeHtml(localText(item))}</span><span class="t-pron">${escapeHtml(item.pron || "")}</span><span class="t-ko">${escapeHtml(item.ko)}</span></div>`).join("")}</div></div>`).join("")}</div>`;
+  return `<div class="choice-label">답변 예시</div><div class="choice-list">${(question.choices || []).map((choice, choiceIndex) => `<div class="choice-item"><button class="choice-btn" data-choice="${questionIndex}-${choiceIndex}" type="button"><span class="ctext"><span class="t-${config.targetKey}">${escapeHtml(localText(choice))}</span><span class="t-pron">${escapeHtml(choice.pron || "")}</span><span class="t-ko">${escapeHtml(choice.ko)}</span></span><span class="ctoggle">⌄</span></button><div class="followup-list" data-followups="${questionIndex}-${choiceIndex}"><div class="fl-label">이어지는 질문</div>${(choice.followups || []).map((item, index) => `<div class="followup-item"><div class="fnum">${index + 1}</div><span class="t-${config.targetKey}">${escapeHtml(localText(item))}</span><span class="t-pron">${escapeHtml(item.pron || "")}</span><span class="t-ko">${escapeHtml(item.ko)}</span></div>`).join("")}</div></div>`).join("")}</div>`;
 }
 
 function showTab(tab) {
-  closeAllAccordions();
-  resetKiosks();
-  if (tab !== "talk") resetTopics();
+  tabPositions[activeTab] = window.scrollY;
+  activeTab = tab;
   for (const section of document.querySelectorAll("main > .screen")) section.hidden = section.id !== tab;
-  for (const button of document.querySelectorAll("[data-tab]")) button.classList.toggle("active", button.dataset.tab === tab);
-  scrollTo({ top: 0, behavior: "smooth" });
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    const selected = button.dataset.tab === tab;
+    button.classList.toggle("active", selected);
+    if (selected) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  scrollTo({ top: tabPositions[tab], behavior: "instant" });
 }
 
 function closeAllAccordions(exceptButton = null, exceptPanel = null) {
-  for (const button of document.querySelectorAll(".basic-toggle.open,.basic-sub-toggle.open,.question-btn.open,.choice-btn.open")) {
+  const scope = exceptButton?.closest('.screen') || document;
+  for (const button of scope.querySelectorAll(".basic-toggle.open,.basic-sub-toggle.open,.question-btn.open,.choice-btn.open")) {
     if (button !== exceptButton) button.classList.remove("open");
   }
-  for (const panel of document.querySelectorAll(".basic-panel.open,.basic-sub-panel.open,.q-panel.open,.followup-list.open")) {
+  for (const panel of scope.querySelectorAll(".basic-panel.open,.basic-sub-panel.open,.q-panel.open,.followup-list.open")) {
     if (panel !== exceptPanel) panel.classList.remove("open");
   }
 }
@@ -148,6 +166,7 @@ function togglePair(button, panel) {
   }
   button.classList.toggle("open", open);
   panel?.classList.toggle("open", open);
+  syncDisclosureState();
 }
 
 function updateDirection() {
@@ -162,19 +181,26 @@ function renderResult(input, result) {
   $("#trResult").innerHTML = `<div class="result-card"><span class="result-tag ${tagClass}">${tag}</span><div class="result-src">${escapeHtml(input)}</div><button class="result-main" data-show-big type="button" aria-label="번역 결과 크게 보기">${escapeHtml(result.output)}</button>${result.pronunciation ? `<div class="result-pron">${escapeHtml(result.pronunciation)}</div>` : ""}<div class="result-actions"><button class="res-btn primary" data-copy="${escapeHtml(result.output)}" type="button">복사</button><button class="res-btn" data-fill="${escapeHtml(result.output)}" type="button">다시 사용</button></div><div class="result-big-hint">번역 문장을 누르면 크게 볼 수 있습니다.</div></div>`;
 }
 
-function openBigView() {
-  if (!state.lastResult) return;
-  $("#bigText").textContent = state.lastResult.output;
-  $("#bigSub").textContent = state.lastResult.pronunciation || state.lastResult.input;
+function openBigView(output = state.lastResult?.output, subtitle = state.lastResult?.pronunciation || state.lastResult?.input) {
+  if (!output) return;
+  bigViewTrigger = document.activeElement;
+  $("#bigText").textContent = output;
+  $("#bigText").lang = state.reverse && bigViewTrigger?.hasAttribute("data-show-big") ? "ko" : language;
+  $("#bigSub").textContent = subtitle || "";
   $("#bigView").hidden = false;
   document.body.classList.add("big-view-open");
+  $("#app").inert = true;
+  $(".bottom-nav").inert = true;
+  $(".big-content").scrollTop = 0;
   $("[data-close-big]").focus();
 }
 
 function closeBigView() {
   $("#bigView").hidden = true;
   document.body.classList.remove("big-view-open");
-  $("[data-show-big]")?.focus();
+  $("#app").inert = false;
+  $(".bottom-nav").inert = false;
+  bigViewTrigger?.focus({ preventScroll: true });
 }
 
 function renderHistory() {
@@ -209,11 +235,17 @@ function bindEvents() {
     if (target.dataset.tab) return showTab(target.dataset.tab);
     if (target.dataset.basic) { resetKiosks(); return togglePair(target, document.querySelector(`[data-basic-panel="${target.dataset.basic}"]`)); }
     if (target.dataset.sub) return togglePair(target, document.querySelector(`[data-sub-panel="${target.dataset.sub}"]`));
-    if (target.dataset.topic) return renderQuestionList(target.dataset.topic);
-    if (target.dataset.action === "topics") { resetTopics(); return; }
+    if (target.dataset.topic) { renderQuestionList(target.dataset.topic); syncDisclosureState(); $("[data-action='topics']").focus(); return; }
+    if (target.dataset.action === "topics") {
+      const previous = state.activeTopic;
+      resetTopics();
+      [...document.querySelectorAll('[data-topic]')].find(button => button.dataset.topic === previous)?.focus();
+      return;
+    }
     if (target.dataset.question) return togglePair(target, document.querySelector(`[data-question-panel="${target.dataset.question}"]`));
     if (target.dataset.choice) return togglePair(target, document.querySelector(`[data-followups="${target.dataset.choice}"]`));
     if (target.hasAttribute("data-show-big")) { openBigView(); return; }
+    if (target.hasAttribute("data-phrase-big")) { openBigView(target.dataset.phraseBig, target.dataset.phraseSub); return; }
     if (target.hasAttribute("data-close-big")) { closeBigView(); return; }
     if (target.dataset.kioskItem) {
       const [type, index] = target.dataset.kioskItem.split("-");
@@ -241,9 +273,17 @@ function bindEvents() {
     if (target.dataset.history) { const item = state.history.all()[Number(target.dataset.history)]; $("#srcText").value = item.input; $("#charCount").textContent = `${item.input.length}자`; }
   });
   $("#srcText").addEventListener("input", event => { $("#charCount").textContent = `${event.target.value.length}자`; });
-  $("#srcText").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); runTranslate(); } });
+  $("#srcText").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); runTranslate(); } });
   $("#bigView").addEventListener("click", event => { if (event.target === $("#bigView")) closeBigView(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("#bigView").hidden) closeBigView(); });
+  document.addEventListener("keydown", event => {
+    if ($("#bigView").hidden) return;
+    if (event.key === "Escape") closeBigView();
+    if (event.key === "Tab") {
+      const content = $(".big-content"), close = $("[data-close-big]");
+      if (event.shiftKey && document.activeElement === content) { event.preventDefault(); close.focus(); }
+      else if (!event.shiftKey && document.activeElement === close) { event.preventDefault(); content.focus(); }
+    }
+  });
 }
 
 async function start() {
@@ -255,6 +295,7 @@ async function start() {
     $("#appSubtitle").textContent = config.subtitle;
     $("#guideLanguage").textContent = config.label;
     renderBasic();
+    syncDisclosureState();
     renderTopics();
     updateDirection();
     renderHistory();
