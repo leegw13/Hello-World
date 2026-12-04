@@ -36,25 +36,23 @@ function phraseHtml(row, className = "phrase") {
 }
 
 function renderBasic() {
-  const icons = ["👋", "🙏", "🍽️", "☕", "📍", "💬", "🔤"];
   $("#basicList").innerHTML = state.data.basic.map((group, index) => {
     let content = group.subcategories?.length
-      ? `<div class="basic-sub-list">${group.subcategories.map((sub, subIndex) => `<div class="basic-subitem"><button class="basic-sub-toggle" data-sub="${index}-${subIndex}" type="button"><span class="basic-sub-title">🔤 ${escapeHtml(sub.title)}</span><span class="basic-count">${sub.phrases.length}</span><span class="basic-sub-arrow">⌄</span></button><div class="basic-sub-panel" data-sub-panel="${index}-${subIndex}"><div class="phrase-list">${sub.phrases.map(row => phraseHtml(row)).join("")}</div></div></div>`).join("")}</div>`
+      ? `<div class="basic-sub-list">${group.subcategories.map((sub, subIndex) => `<div class="basic-subitem"><button class="basic-sub-toggle" data-sub="${index}-${subIndex}" type="button"><span class="basic-sub-title">${escapeHtml(sub.title)}</span><span class="basic-count">${sub.phrases.length}</span><span class="basic-sub-arrow" aria-hidden="true">⌄</span></button><div class="basic-sub-panel" data-sub-panel="${index}-${subIndex}"><div class="phrase-list">${sub.phrases.map(row => phraseHtml(row)).join("")}</div></div></div>`).join("")}</div>`
       : `<div class="phrase-list">${(group.phrases || []).map(row => phraseHtml(row)).join("")}</div>`;
     if (index === 2) content = renderKiosk("restaurant", content);
     if (index === 3) content = renderKiosk("cafe", content);
     if (index === 4) content = renderKiosk("location", content);
     const count = group.phrases?.length || group.subcategories?.reduce((sum, sub) => sum + sub.phrases.length, 0) || 0;
-    return `<div class="basic-item"><button class="basic-toggle" data-basic="${index}" type="button"><span class="basic-icon">${icons[index] || "💡"}</span><span class="basic-title"><span class="basic-ko">${escapeHtml(group.korean)}</span><span class="basic-id">${escapeHtml(group.local)}</span></span><span class="basic-count">${count}</span><span class="basic-arrow">⌄</span></button><div class="basic-panel" data-basic-panel="${index}">${content}</div></div>`;
+    return `<div class="basic-item"><button class="basic-toggle" data-basic="${index}" type="button"><span class="basic-title"><span class="basic-ko">${escapeHtml(group.korean)}</span><span class="basic-id">${escapeHtml(group.local)}</span></span><span class="basic-count">${count}</span><span class="basic-arrow" aria-hidden="true">⌄</span></button><div class="basic-panel" data-basic-panel="${index}">${content}</div></div>`;
   }).join("");
 }
 
 function renderKiosk(type, fallbackPhrases) {
   const kiosk = languageUx[type];
   const locationMode = type === "location";
-  const icon = type === "restaurant" ? "🍽️" : type === "cafe" ? "☕" : "📍";
   const optionStep = locationMode ? "" : `<div class="kiosk-step"><div class="kiosk-step-label">2. 주문 옵션</div><div class="kiosk-menu">${kiosk.options.map((option, index) => `<button class="kiosk-choice" data-kiosk-option="${type}-${index}" type="button">${escapeHtml(option[0])}</button>`).join("")}</div></div>`;
-  return `<div class="basic-kiosk-card" data-kiosk="${type}"><div class="basic-kiosk-title">${icon} ${escapeHtml(kiosk.title)}</div><div class="kiosk-step"><div class="kiosk-step-label">${locationMode ? "장소를 선택하세요" : "1. 메뉴"}</div><div class="kiosk-menu">${kiosk.items.map((item, index) => `<button class="kiosk-choice" data-kiosk-item="${type}-${index}" type="button">${escapeHtml(item[0])}</button>`).join("")}</div></div>${optionStep}<div class="kiosk-sentence-area" data-kiosk-result="${type}"><div class="kiosk-placeholder">${locationMode ? "장소를" : "메뉴와 옵션을"} 선택하면 사용할 표현이 표시됩니다.</div></div></div><div class="basic-extra-title">기본 표현</div>${fallbackPhrases}`;
+  return `<div class="basic-kiosk-card" data-kiosk="${type}"><div class="basic-kiosk-title">${escapeHtml(kiosk.title)}</div><div class="kiosk-step"><div class="kiosk-step-label">${locationMode ? "장소를 선택하세요" : "1. 메뉴"}</div><div class="kiosk-menu">${kiosk.items.map((item, index) => `<button class="kiosk-choice" data-kiosk-item="${type}-${index}" type="button">${escapeHtml(item[0])}</button>`).join("")}</div></div>${optionStep}<div class="kiosk-sentence-area" data-kiosk-result="${type}"><div class="kiosk-placeholder">${locationMode ? "장소를" : "메뉴와 옵션을"} 선택하면 사용할 표현이 표시됩니다.</div></div></div><div class="basic-extra-title">기본 표현</div>${fallbackPhrases}`;
 }
 
 function resetKiosks() {
@@ -97,11 +95,14 @@ function updateKiosk(type) {
   root.querySelector(`[data-kiosk-result="${type}"]`).innerHTML = `<div class="kiosk-sentence"><div class="kiosk-sentence-label">이 표현을 보여주거나 읽어주세요</div>${phraseHtml(sentence, "kiosk-phrase")}</div>`;
 }
 
+function topicTitle(topic, key) {
+  return (topic.title || key).replace(/^(?:\p{Extended_Pictographic}|\uFE0F)+\s*/u, "");
+}
+
 function renderTopics() {
   $("#topicPicker").innerHTML = Object.entries(state.data.topics).map(([key, topic]) => {
-    const title = topic.title || key;
-    const emoji = title.match(/^\p{Extended_Pictographic}/u)?.[0] || "💬";
-    return `<button class="topic" data-topic="${escapeHtml(key)}" type="button"><span class="emoji">${emoji}</span><div class="ko">${escapeHtml(title)}</div><div class="${config.targetKey}">${topic.q?.length || 0}개 질문</div></button>`;
+    const title = topicTitle(topic, key);
+    return `<button class="topic" data-topic="${escapeHtml(key)}" type="button"><span class="row-text"><strong>${escapeHtml(title)}</strong><small>${topic.q?.length || 0}개 질문</small></span><span class="arrow" aria-hidden="true">→</span></button>`;
   }).join("");
 }
 
@@ -110,11 +111,11 @@ function renderQuestionList(key) {
   state.activeTopic = key;
   $("#topicPicker").hidden = true;
   $("#talk").classList.add("talk-detail");
-  $("#talkFlow").innerHTML = `<button class="back" data-action="topics" type="button"><span class="back-arrow">‹</span> 주제 선택</button><div class="section-title"><h2>${escapeHtml(topic.title)}</h2><p>질문을 누르면 답변 예시가 열립니다</p></div><div class="question-btn-list">${topic.q.map((question, index) => `<div class="q-item"><button class="question-btn" data-question="${index}" type="button"><span class="qnum">${index + 1}</span><span class="qtext"><span class="t-${config.targetKey}">${escapeHtml(localText(question))}</span><span class="t-pron">${escapeHtml(question.pron || "")}</span><span class="t-ko">${escapeHtml(question.ko)}</span></span><span class="qtoggle">⌄</span></button><div class="q-panel" data-question-panel="${index}">${renderChoices(question, index)}</div></div>`).join("")}</div>`;
+  $("#talkFlow").innerHTML = `<button class="back" data-action="topics" type="button"><span class="back-arrow">‹</span> 주제 선택</button><div class="section-title"><h2>${escapeHtml(topicTitle(topic, key))}</h2><p>질문을 누르면 답변 예시가 열립니다</p></div><div class="question-btn-list">${topic.q.map((question, index) => `<div class="q-item"><button class="question-btn" data-question="${index}" type="button"><span class="qnum">${index + 1}</span><span class="qtext"><span class="t-${config.targetKey}">${escapeHtml(localText(question))}</span><span class="t-pron">${escapeHtml(question.pron || "")}</span><span class="t-ko">${escapeHtml(question.ko)}</span></span><span class="qtoggle" aria-hidden="true">⌄</span></button><div class="q-panel" data-question-panel="${index}">${renderChoices(question, index)}</div></div>`).join("")}</div>`;
 }
 
 function renderChoices(question, questionIndex) {
-  return `<div class="choice-label">답변 예시</div><div class="choice-list">${(question.choices || []).map((choice, choiceIndex) => `<div class="choice-item"><button class="choice-btn" data-choice="${questionIndex}-${choiceIndex}" type="button"><span class="ctext"><span class="t-${config.targetKey}">${escapeHtml(localText(choice))}</span><span class="t-pron">${escapeHtml(choice.pron || "")}</span><span class="t-ko">${escapeHtml(choice.ko)}</span></span><span class="ctoggle">⌄</span></button><div class="followup-list" data-followups="${questionIndex}-${choiceIndex}"><div class="fl-label">이어지는 질문</div>${(choice.followups || []).map((item, index) => `<div class="followup-item"><div class="fnum">${index + 1}</div><span class="t-${config.targetKey}">${escapeHtml(localText(item))}</span><span class="t-pron">${escapeHtml(item.pron || "")}</span><span class="t-ko">${escapeHtml(item.ko)}</span></div>`).join("")}</div></div>`).join("")}</div>`;
+  return `<div class="choice-label">답변 예시</div><div class="choice-list">${(question.choices || []).map((choice, choiceIndex) => `<div class="choice-item"><button class="choice-btn" data-choice="${questionIndex}-${choiceIndex}" type="button"><span class="ctext"><span class="t-${config.targetKey}">${escapeHtml(localText(choice))}</span><span class="t-pron">${escapeHtml(choice.pron || "")}</span><span class="t-ko">${escapeHtml(choice.ko)}</span></span><span class="ctoggle" aria-hidden="true">⌄</span></button><div class="followup-list" data-followups="${questionIndex}-${choiceIndex}"><div class="fl-label">이어지는 질문</div>${(choice.followups || []).map((item, index) => `<div class="followup-item"><div class="fnum">${index + 1}</div><span class="t-${config.targetKey}">${escapeHtml(localText(item))}</span><span class="t-pron">${escapeHtml(item.pron || "")}</span><span class="t-ko">${escapeHtml(item.ko)}</span></div>`).join("")}</div></div>`).join("")}</div>`;
 }
 
 function showTab(tab) {
@@ -170,8 +171,8 @@ function togglePair(button, panel) {
 }
 
 function updateDirection() {
-  $("#dirFrom").textContent = state.reverse ? `${config.flag} ${config.label}` : "🇰🇷 한국어";
-  $("#dirTo").textContent = state.reverse ? "🇰🇷 한국어" : `${config.flag} ${config.label}`;
+  $("#dirFrom").textContent = state.reverse ? config.label : "한국어";
+  $("#dirTo").textContent = state.reverse ? "한국어" : config.label;
 }
 
 function renderResult(input, result) {
@@ -291,8 +292,8 @@ async function start() {
     state.data = await loadLanguageData(config);
     state.translator = createTranslator(state.data, config);
     document.title = `${config.title} · HelloWorld`;
-    $("#appTitle").textContent = config.title;
-    $("#appSubtitle").textContent = config.subtitle;
+    $("#appTitle").textContent = config.country;
+    $("#appSubtitle").hidden = true;
     $("#guideLanguage").textContent = config.label;
     renderBasic();
     syncDisclosureState();

@@ -5,8 +5,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f7f5f1",
-  "theme_color": "#f7f5f1",
+  "background_color": "#faf8f1",
+  "theme_color": "#faf8f1",
   "lang": "ko",
   "description": "Language and small-talk assistant for Indonesia and Vietnam",
   "icons": [

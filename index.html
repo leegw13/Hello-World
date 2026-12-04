@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f5f1">
+<meta name="theme-color" content="#faf8f1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,26 +16,22 @@
 </head>
 <body class="picker">
 <div class="app">
-  <header class="hero">
-    <div class="logo">🌏</div>
-    <h1>HelloWorld</h1>
-    <p>현장에서 바로 사용하는<br>언어 & 대화 도우미</p>
+  <header class="app-header">
+    <span class="wordmark">HelloWorld</span>
   </header>
-  <main>
-    <div class="title"><h2>어느 나라에서 사용하시나요?</h2><p>Choose a country</p></div>
+  <main class="screen">
+    <div class="section-title">
+      <h1>여행 회화</h1>
+      <p>여행할 나라를 선택하세요.</p>
+    </div>
     <div class="country-list">
       <a class="country" href="./indonesia/index.html">
-        <span class="flag">🇮🇩</span><span class="info"><span class="name">Indonesia</span><span class="ko">인도네시아</span></span><span class="arrow">›</span>
+        <span class="row-text"><strong>인도네시아</strong><small lang="id">Bahasa Indonesia</small></span><span class="arrow" aria-hidden="true">→</span>
       </a>
       <a class="country" href="./vietnam/index.html">
-        <span class="flag">🇻🇳</span><span class="info"><span class="name">Vietnam</span><span class="ko">베트남</span></span><span class="arrow">›</span>
+        <span class="row-text"><strong>베트남</strong><small lang="vi">Tiếng Việt</small></span><span class="arrow" aria-hidden="true">→</span>
       </a>
     </div>
-    <section class="live-entry" aria-labelledby="live-entry-title">
-      <div class="live-entry-heading"><span class="live-entry-kicker">LIVE CAPTIONS</span><h2 id="live-entry-title">실시간 자막 송출</h2><p>설교·강의 음성을 번역해 QR로 참여자에게 전송합니다.</p></div>
-      <a class="live-entry-button" href="./live/index.html"><span class="live-entry-icon" aria-hidden="true">🎙️</span><span class="live-entry-copy"><strong>Live 시작하기</strong><span>방을 만들고 실시간 자막을 송출하세요</span></span><span class="arrow" aria-hidden="true">›</span></a>
-    </section>
-    <div class="note">기본 표현 · 상황별 대화 · 번역 · 실시간 자막</div>
   </main>
 </div>
 <script>

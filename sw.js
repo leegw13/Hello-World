@@ -1,4 +1,4 @@
-const CACHE = "helloworld-static-v36";
+const CACHE = "helloworld-static-v41";
 const ASSETS = [
   "./", "./index.html", "./app.html", "./manifest.webmanifest", "./sw.js",
   "./css/style.css", "./live/index.html", "./live/live.css", "./live/live.js",
@@ -7,7 +7,7 @@ const ASSETS = [
   "./live/captions.js", "./live/captions.css", "./js/live-view-controls.js",
   "./js/app.js", "./js/config.js",
   "./js/languages/kiosk.js",
-  "./js/generated/app.bundle.js", "./data/generated/id.js", "./data/generated/vi.js",
+  "./js/generated/app.bundle.js?v=15", "./data/generated/id.js?v=13", "./data/generated/vi.js?v=13",
   "./js/services/data-loader.js", "./js/services/history.js", "./js/services/translator.js",
   "./data/indonesia.json", "./data/vietnam.json", "./icons/icon-192.png", "./icons/icon-512.png",
   "./indonesia/index.html", "./vietnam/index.html"
